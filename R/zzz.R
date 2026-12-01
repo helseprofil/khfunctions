@@ -1,5 +1,5 @@
 .onLoad <- function(libname, pkgname) {
-  khtools:::load_package_options(
+  khtools::config_load_package_options(
     package = "khfunctions",
     dynamic_options = list(
       "khfunctions.snutter" = get_snutt_list

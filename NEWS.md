@@ -1,4 +1,4 @@
-# khfunctions (development version)
+# khfunctions 2.1.0
 
 - Implementere ny versjon av khtools for pakke-config
 - Implementere ny arkitektur for filstier og kolonnelister fra config-arkitektur

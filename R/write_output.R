@@ -234,11 +234,11 @@ generate_allvis_select <- function(parameters){
 #' @param tablename name of table in duckdb to be stored
 #' @examples
 #' # LagKUBE("KUBENAVN", 
-#'     dumps = list(PRIKKpre = "STATA", PRIKKpost = c("CSV", "STATA", "R")))
+#' #   dumps = list(PRIKKpre = "STATA", PRIKKpost = c("CSV", "STATA", "R")))
 #' # LagFilgruppe("FILGRUPPENAVN", 
-#'     dumps = list(RSYNT1pre = "STATA", KODEBOKpost = c("CSV", "STATA", "R")))
+#' #   dumps = list(RSYNT1pre = "STATA", KODEBOKpost = c("CSV", "STATA", "R")))
 #' # LagFilgruppe("FILGRUPPENAVN", 
-#'     dumps = list(RSYNT1pre = "envir", KODEBOKpost = c("envir", "R")))
+#' #   dumps = list(RSYNT1pre = "envir", KODEBOKpost = c("envir", "R")))
 save_filedump_if_requested <- function(dumpname = c("RSYNT1pre", "RSYNT1post", "RESHAPEpre", "RESHAPEpost", "RSYNT2pre", "RSYNT2post",
                                                     "KODEBOKpre", "KODEBOKpost", "RSYNT_PRE_FGLAGRINGpre", "RSYNT_PRE_FGLAGRINGpost",
                                                     "MOVAVpre", "MOVAVpost", "SLUTTREDIGERpre", "SLUTTREDIGERpost", 
