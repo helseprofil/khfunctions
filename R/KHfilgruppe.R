@@ -2,17 +2,17 @@
 #' @description
 #' Loops over all original files, creates a table and append to the complete file group 
 #'
-#' @param gruppe name of filegroup
+#' @param name name of filegroup
 #' @param write save output files? default = TRUE
-#' @param ramlimit max RAM allocation for duckdb. If NULL, default value is 8GB
 #' @param dumps list of intermediate files to save, used for debugging and development. 
 #' @param qualcontrol perform initial qualcontrol of data
+#' @param ramlimit max RAM allocation for duckdb. If NULL, default value is 8GB
 #' @export
 LagFilgruppe <- function(name, write = TRUE, dumps = list(), qualcontrol = TRUE, ramlimit = NULL) {
   parameters <- NULL
   on.exit(lagfilgruppe_cleanup(parameters = parameters), add = TRUE)
   check_connection_folders()
-  khtools::header(paste0("Starter filgruppekjøring: ", name))
+  khtools::header(paste0("Starter filgruppekj\u00f8ring: ", name))
   
   user_args = as.list(environment())
   parameters <- get_filegroup_parameters(user_args = user_args)
@@ -62,6 +62,8 @@ LagFilgruppe <- function(name, write = TRUE, dumps = list(), qualcontrol = TRUE,
 }
 
 lagfilgruppe_cleanup <- function(parameters){
+  org_geo_codes <- NULL
+  
   if(isTRUE(parameters$write)) sink()
   if(is.null(parameters)) return(invisible(NULL))
   if(parameters$old_locale != "nb-NO.UTF-8") Sys.setlocale("LC_ALL", parameters$old_locale)
@@ -78,6 +80,7 @@ lagfilgruppe_cleanup <- function(parameters){
 #' Initiates log for filegroup cleaning
 #' @noRd
 initiate_cleanlog <- function(parameters){
+  OMK <- NULL
   con <- parameters$duck
   if(!"FILGRUPPE" %in% khtools::duckdb_get_tables(con = con)) stop("FILGRUPPE finnes ikke i duckdb, kan ikke initiere cleanlog")
   codebooklog <- khtools::duckdb_fetch_table(con, "codebooklog")
@@ -85,9 +88,9 @@ initiate_cleanlog <- function(parameters){
   log <- parameters$read_parameters[KOBLID %in% koblids, .SD, .SDcols = c("KOBLID", "DELID")][, KOBLID := as.character(KOBLID)]
   n_rows <- data.table::setDT(DBI::dbGetQuery(parameters$duck, "SELECT KOBLID, COUNT(*) AS n_rows FROM FILGRUPPE GROUP BY KOBLID;"))
   log <- collapse::join(log, n_rows, on = "KOBLID", verbose = 0)
-  n_recoded <- codebooklog[, .(N_values_recoded = sum(as.numeric(FREQ), na.rm = T)), by = KOBLID]
+  n_recoded <- codebooklog[, list(N_values_recoded = sum(as.numeric(FREQ), na.rm = T)), by = KOBLID]
   log <- collapse::join(log, n_recoded, on = "KOBLID", verbose = 0)
-  n_deleted <- codebooklog[OMK == "-", .(N_rows_deleted = sum(as.numeric(FREQ), na.rm = T)), by = KOBLID]
+  n_deleted <- codebooklog[OMK == "-", list(N_rows_deleted = sum(as.numeric(FREQ), na.rm = T)), by = KOBLID]
   log <- collapse::join(log, n_deleted, on = "KOBLID", verbose = 0)
   data.table::setnafill(log, fill = 0, cols = names(log)[sapply(log, is.numeric)])
   return(log)

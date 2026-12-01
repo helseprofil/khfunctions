@@ -23,6 +23,8 @@ get_global_parameters <- function(){
 #' @keywords internal
 #' @noRd
 get_default_design <- function(globs) {
+  AGGREGERPRI <- AGGREGERvedPRED <- INTERVALLHULL <- OMKODbet <- NULL
+  
   deler <- data.table::setDT(DBI::dbGetQuery(globs$dbh, "SELECT * FROM KH_DELER WHERE DEL <> 'S'"), key = "ID")
   out <- list()
   out[["DelKolN"]] <- setNames(deler$DelKol, deler$DEL)

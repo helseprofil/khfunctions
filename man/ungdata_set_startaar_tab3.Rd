@@ -6,6 +6,11 @@
 \usage{
 ungdata_set_startaar_tab3(data, tab3_start)
 }
+\arguments{
+\item{data}{filgruppe}
+
+\item{tab3_start}{navngitt liste med ulike startaar for hver kategori i TAB3}
+}
 \description{
 En funksjon som definerer startår for de ulike kategoriene i TAB3,
 slik at tidsseriene kan starte på ulikt tidspunkt.

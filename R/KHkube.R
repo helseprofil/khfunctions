@@ -16,7 +16,7 @@ LagKUBE <- function(name, write = TRUE, alarm = FALSE, year = getOption("khfunct
   on.exit(lagkube_cleanup(parameters = parameters), add = TRUE)
   check_connection_folders()
   check_if_lagkube_available()
-  khtools::header(paste0("Starter kubekjøring: ", name))
+  khtools::header(paste0("Starter kubekj\u00f8ring: ", name))
   
   # 0. Hente inn parametre
   user_args <- as.list(environment())
@@ -38,7 +38,7 @@ LagKUBE <- function(name, write = TRUE, alarm = FALSE, year = getOption("khfunct
 
   # 3. Aggregering til flerårige tall og oppdatere kubedesign
   parameters <- get_movav_information(parameters = parameters)
-  if(parameters$MOVAV$is_movav) khtools::header("Aggregering til flerårige tall")
+  if(parameters$MOVAV$is_movav) khtools::header("Aggregering til fler\u00e5rige tall")
   aggregate_to_periods(tablename = "KUBE", parameters = parameters, standard = FALSE)
   parameters <- update_cubedesign_after_moving_average(parameters = parameters)
 
@@ -171,6 +171,7 @@ do_clean_sink_log <- function(path){
 
 #' LagKubeDatertCsv
 #' Wrapper around LagKUBE, with default options to save output files
+#' @inheritParams LagKUBE name write alarm dumps
 #' @export
 LagKubeDatertCsv <- function(name, write = TRUE, alarm = FALSE, dumps = list()){ 
   invisible(LagKUBE(name = name, write = write, alarm = alarm, dumps = dumps))

@@ -22,7 +22,7 @@ analyze_cleanlog <- function(log){
   khtools::msg("\nTabellen viser hvilke filer og hvilke kolonner det er funnet feil i\n-----\n")
   print(out)
   khtools::msg("\n-----\n")
-  warning(paste0("Kolonnene i tabellen over med verdi = 0 indikerer at det finnes ugyldige verdier. Dette må sannsynligvis ordnes i kodebok før ny kjøring.",
+  warning(paste0("Kolonnene i tabellen over med verdi = 0 indikerer at det finnes ugyldige verdier. Dette m\u00e5 sannsynligvis ordnes i kodebok f\u00f8r ny kj\u00f8ring.",
                  "\nSe fullstendig logg her: ", getOption("kh.paths")$filgruppe$sjekk))
 }
 
@@ -35,9 +35,9 @@ warn_geo_99 <- function(dt){
   if(any99 > 0){
     khtools::msg("\n**", any99, "99-koder funnet. ")
     if(exists("org_geo_codes", envir = .GlobalEnv)){
-      khtools::msg("Disse kan være 99 originalt, men er også omkodet fra følgende originalkode(r):", paste(.GlobalEnv$org_geo_codes, collapse = ", "))
+      khtools::msg("Disse kan v\u00e6re 99 originalt, men er ogs\u00e5 omkodet fra f\u00f8lgende originalkode(r):", paste(.GlobalEnv$org_geo_codes, collapse = ", "))
     } else {
-      khtools::msg("Disse er ikke omkodet, og har vært 99 originalt.")
+      khtools::msg("Disse er ikke omkodet, og har v\u00e6rt 99 originalt.")
     }
   } else {
     khtools::msg("\n** Ingen 99-koder funnet, OK!")

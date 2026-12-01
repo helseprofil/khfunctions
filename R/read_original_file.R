@@ -134,7 +134,7 @@ has_invalid_encoding <- function(x) {
 #' Tries to fix encoding for columns that cannot be interpreted as UTF-8
 #' @noRd
 try_fix_invalid_utf8 <- function(dt){
-  khtools::msg("\nForsøker å fikse encodingproblemer. Du bør kanskje legge til encoding=\"Latin-1\" i INNLESARG for å unngå dette i fremtiden.")
+  khtools::msg("\nFors\u00f8ker \u00e5 fikse encodingproblemer. Du b\u00f8r kanskje legge til encoding=\"Latin-1\" i INNLESARG for \u00e5 unng\u00e5 dette i fremtiden.")
   bad_cols <- names(dt)[sapply(dt, has_invalid_encoding)]
   if(length(bad_cols) == 0) return(invisible(dt))
   
@@ -150,7 +150,7 @@ try_fix_invalid_utf8 <- function(dt){
   }
   
   stop(
-    "Fant ugyldig UTF-8, men klarte ikke å reparere dataene. Du må kanskje legge til encoding=\"Latin-1\" i INNLESARG",
+    "Fant ugyldig UTF-8, men klarte ikke \u00e5 reparere dataene. Du m\u00e5 kanskje legge til encoding=\"Latin-1\" i INNLESARG",
     "Kolonner med problemer: ",
     paste(bad_cols, collapse = ", ")
   )
@@ -286,8 +286,9 @@ handle_multihead <- function(file, args, filedescription){
 }
 
 #' LesMultiHead (kb)
-#'
+#' @param mhstr multihead string
 LesMultiHead <- function(mhstr) {
+  mh <- NULL
   # Leser parameterstreng for multihead og gjoer om til relevante variable
   # Velger aa kalle paa denne funksjonen ved behov for samme inputstreng heller enn aa porssessere strengen en gang og sende bitene rundt
   # Finn evt angitt separator (trengs bare settes dersom det er snakk om en originalt pastet rad med annen seaprator enn "|"

@@ -3,7 +3,7 @@ Title: Data processing for FHP/OVP
 Version: 2.0.10.9000
 Authors@R: 
     person("Vegard", "Lysne", , "vegard.lysne@helsedir.no", role = c("aut", "cre"))
-Description: Dataprosessering for helseprofilene
+Description: Dataprosessering for helseprofilene.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -25,13 +25,16 @@ Imports:
     dplyr (>= 1.1.4),
     DBI (>= 1.2.3),
     parallel,
-    khtools (>= 1.0.0.9000)
-Suggests: 
+    khtools (>= 1.0.0.9000),
     methods,
+    jsonlite
+Suggests: 
     testthat (>= 3.0.0),
     beepr (>= 2.0),
     remotes,
-    utils
+    utils,
+    qualcontrol,
+    gitcreds
 Remotes:
     helseprofil/khtools
 Config/testthat/edition: 3

@@ -19,8 +19,8 @@
                                           dynamic_options = list("khfunctions.snutter" = get_snutt_list)),
     error = function(e) {
       packageStartupMessage(
-        "Kunne ikke kontrollere khfunctions-options mot gjeldende defaults: ",
-        conditionMessage(e)
+        "Kunne ikke kontrollere khfunctions-options mot gjeldende defaults: ", 
+        conditionMessage(e) 
       )
       TRUE
     }
@@ -30,7 +30,7 @@
     packageStartupMessage("Options for khfunctions avviker fra gjeldende defaults.")
     if (interactive()) {
       choice <- utils::menu(choices = c("Reset options til gjeldende defaults",
-                                        "Behold nåværende options"),
+                                        "Behold n\u00e5v\u00e6rende options"),
         title = "Vil du resette options for khfunctions?"
       )
       
@@ -69,10 +69,66 @@ check_connection_folders <- function(){
   invisible(NULL)
 }
 
-get_snutt_list <- function(){
-  req <- httr2::request("https://api.github.com/repos/helseprofil/backend/git/trees/main?recursive=1")
-  resp <- httr2::req_perform(req)
-  tree <- httr2::resp_body_json(resp, simplifyDataFrame = TRUE)$tree$path
-  files <- grep("^snutter/.*.R$", tree, value = T)
-  paste0("https://raw.githubusercontent.com/helseprofil/backend/refs/heads/main/", files)
+get_snutt_list <- function() {
+  api_url <- paste0("https://api.github.com/repos/helseprofil/backend/git/trees/main?recursive=1")
+  raw_root <- paste0("https://raw.githubusercontent.com/helseprofil/backend/refs/heads/main/")
+  
+  cache_file <- file.path(fs::path_home(),"helseprofil", "khfunctions_snutter_cache.rds")
+  req <- httr2::request(api_url) |> httr2::req_timeout(seconds = 10)
+  
+  # Bruk gitcreds dersom det finnes og credential er tilgjengelig.
+  if (requireNamespace("gitcreds", quietly = TRUE)) {
+    cred <- tryCatch(gitcreds::gitcreds_get("https://github.com"), error = function(e) NULL)
+    if(!is.null(cred) && nzchar(cred$password)){
+      req <- httr2::req_auth_bearer_token(req, token = cred$password)
+    }
+  }
+  
+  urls <- tryCatch(
+    { 
+      resp <- httr2::req_perform(req)
+      tree <- jsonlite::fromJSON(httr2::resp_body_string(resp))$tree$path
+      files <- grep("^snutter/.*\\.R$", tree, value = TRUE)
+      
+      if(!length(files)) stop("GitHub-responsen inneholdt ingen snutter.", call. = FALSE)
+      urls <- sort(unique(paste0(raw_root, files)))
+      fs::dir_create(dirname(cache_file))
+      saveRDS(object = urls, file = cache_file)
+      urls
+    },
+    error = function(e) {
+      if (!file.exists(cache_file)) {
+        stop(
+          paste0(
+            "Kunne ikke hente snuttelisten fra GitHub, ",
+            "og det finnes ingen lokal cache.\n",
+            "Opprinnelig feil: ",
+            conditionMessage(e)
+          ),
+          call. = FALSE
+        )
+      }
+      
+      urls <- readRDS(cache_file)
+      if(!is.character(urls) || !length(urls)) {
+        stop(
+          paste0(
+            "Kunne ikke hente snuttelisten fra GitHub, ",
+            "og lokal cache er ugyldig.\n",
+            "Opprinnelig feil: ",
+            conditionMessage(e)
+          ),
+          call. = FALSE
+        )
+      }
+      
+      packageStartupMessage(
+        "Kunne ikke oppdatere snuttelisten fra GitHub. Bruker lokal cache."
+      )
+      
+      urls
+    }
+  )
+  
+  urls
 }

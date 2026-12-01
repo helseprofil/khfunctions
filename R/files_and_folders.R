@@ -35,12 +35,21 @@
 # GODKJENT ----
 
 #' @title make_godkjent_folder
+#' @param profil FHP eller OVP
+#' @param geoniv K, F, eller B
+#' @param year profilaar
 #' @description
 #' Generate a new folder with approved friskvik indicator files
 #' @export
 make_godkjent_folder <- function(profil = c("FHP", "OVP"),
                                  geoniv = c("K", "F", "B"),
                                  year = getOption("khfunctions.profileyear")) {
+  if(!requireNamespace("qualcontrol", quietly = TRUE)) {
+    stop("Pakken 'qualcontrol' m\u00e5 v\u00e6re installert for \u00e5 kj\u00f8re denne kvalitetskontrollen.", call. = FALSE)
+  }
+  
+  friskvikfile <- INDIKATOR <- DATOTAG_KUBE <- NULL
+  
   profil <- match.arg(profil)
   geoniv <- match.arg(geoniv)
   geofull <- switch(geoniv,
@@ -67,7 +76,7 @@ make_godkjent_folder <- function(profil = c("FHP", "OVP"),
   if(length(filelist$notfound) > 0) report_godkjent_files_notfound(filelist$notfound, year)
   
   if(utils::packageVersion("qualcontrol") < base::package_version("1.3.8")){
-    khtools::msg("\n Installer qualcontrol versjon > 1.3.8 for å sjekke filene i godkjentmappen")
+    khtools::msg("\n Installer qualcontrol versjon > 1.3.8 for \u00e5 sjekke filene i godkjentmappen")
     return(invisible(NULL))
   } 
 
@@ -79,6 +88,7 @@ make_godkjent_folder <- function(profil = c("FHP", "OVP"),
 
 #' @noRd
 evaluate_friskviksjekk <- function(tabname){
+  Kube <- ALT_OK <- Friskvik <- NULL
   d <- data.table::copy(.GlobalEnv[[tabname]])
   miss_kube <- d[is.na(Kube), .N]
   if(miss_kube > 0) khtools::msg("\n** Ikke alle kubefiler ble lest inn, feil i funksjonen eller manglende kuber")
@@ -86,7 +96,7 @@ evaluate_friskviksjekk <- function(tabname){
   if(problem > 0){
     khtools::msg(paste0("\n** Noen av filene har potensielle problemer, se tabell med View(", tabname, ") for detaljer"))
     problem_indikatorer <- d[ALT_OK != "Ja", unique(Friskvik)]
-    khtools::msg("\n** Sjekk spesielt følgende indikatorer: ", paste0("\n - ", problem_indikatorer))
+    khtools::msg("\n** Sjekk spesielt f\u00f8lgende indikatorer: ", paste0("\n - ", problem_indikatorer))
   } else {
     khtools::msg("\n** Ingen problemer avdekket")
   }
@@ -113,10 +123,11 @@ read_kubestatus <- function(con, year){
 
 #' @noRd
 godkjent_summary_msg <- function(friskvik, alle){
+  KUBE_NAVN <- NULL
   all <- friskvik[, length(unique(KUBE_NAVN))]
   complete <- alle[, length(unique(KUBE_NAVN))]
   remaining <- all - complete
-  message("Per nå er ", complete, " av ", all, " kuber godkjent, ", remaining, " kuber gjenstår")
+  message("Per n\u00e5 er ", complete, " av ", all, " kuber godkjent, ", remaining, " kuber gjenst\u00e5r")
 }
 
 #' @noRd

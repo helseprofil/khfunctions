@@ -5,6 +5,8 @@
 #' @param aggregate aggregate parts? Used in standardization, default = character()
 #' @param parameters global parameters
 find_redesign <- function(orgdesign, targetdesign, aggregate = character(), parameters) {
+  Bruk <- NULL
+  
   FULL <- get_all_dimension_combinations_targetdesign(targetdesign = targetdesign)
   namesFULL <- names(FULL) # Need to get the original colnames before manipulation
   con = parameters$duck
@@ -55,6 +57,7 @@ find_redesign <- function(orgdesign, targetdesign, aggregate = character(), para
 #' @keywords internal
 #' @noRd
 get_all_dimension_combinations_targetdesign <- function(targetdesign){
+  HAR <- NULL
   if(!is.null(targetdesign$Design)){
     FULL <- targetdesign$Design[HAR == 1]
   } else {
@@ -71,7 +74,7 @@ get_all_dimension_combinations_targetdesign <- function(targetdesign){
 add_betcols_to_full <- function(dt, orgdesign){
   betcols <-  grep("HAR", names(orgdesign$SKombs$bet), value = T, invert = T)
   if(length(betcols) == 0) return(dt)
-  return(expand.grid.dt(dt, orgdesign$SKombs$bet[, ..betcols]))
+  return(expand.grid.dt(dt, orgdesign$SKombs$bet[, .SD, .SDcols = betcols]))
 }
 
 #' @keywords internal
@@ -86,6 +89,7 @@ add_missing_parts_from_orgdesign <- function(target, org){
 #' @keywords internal
 #' @noRd
 set_redesign_parts <- function(orgdesign, targetdesign, parameters){
+  x <- NULL
   out <- list()
   redesignparts <- intersect(names(orgdesign$Part), names(targetdesign$Part))
   
@@ -98,8 +102,7 @@ set_redesign_parts <- function(orgdesign, targetdesign, parameters){
     if(partinfo$type == "COL") cb_part <- format_global_codebook_col(cb_part = cb_part, partinfo = partinfo, target_part = target_part, org_part = org_part)
     if(partinfo$type == "INT") cb_part <- format_global_codebook_int(cb_part = cb_part, partinfo = partinfo, target_part = target_part, org_part = org_part, parameters = parameters)
     
-    keep_idx <- cb_part[, .I[any(x == 1)], by = c(partinfo$colsomk, partinfo$pri),
-                    env = list(x = partinfo$har)]$V1
+    keep_idx <- cb_part[, .I[any(.SD[[partinfo$har]] == 1)], by = c(partinfo$colsomk, partinfo$pri), .SDcols = partinfo$har]$V1
     cb_part <- cb_part[keep_idx]
     out[[part]] <- cb_part
   }
@@ -124,6 +127,8 @@ get_global_codebook_part <- function(codebook, target_part, partinfo){
 #' @keywords internal
 #' @noRd
 format_global_codebook_col <- function(cb_part, partinfo, target_part, org_part){
+  obl <- har <- NULL
+  
   cb_part <- cb_part[cb_part[[partinfo$omk]] %in% unique(target_part[[partinfo$name]])]
   cb_part[, partinfo$har := 0L]
   cb_part[cb_part[[partinfo$name]] %in% org_part[[partinfo$name]], partinfo$har := 1L]
@@ -156,7 +161,7 @@ format_global_codebook_int <- function(cb_part, partinfo, target_part, org_part,
   outnames <- names(cb_intervals)
   cb_part <- data.table::rbindlist(list(cb_intervals, cb_part[, .SD, .SDcols = names(cb_intervals)]))
   cb_part[, names(.SD) := lapply(.SD, as.integer), .SDcols = names(cb_intervals)]
-  cb_part <- collapse::join(org_part, cb_part, on = partinfo$cols, how = "r", verbose = 0, overid = 2) # bytt til "l" når alt fungerer
+  cb_part <- collapse::join(org_part, cb_part, on = partinfo$cols, how = "r", verbose = 0, overid = 2)
   cb_part[is.na(cb_part[[partinfo$har]]), (partinfo$har) := 0]
   cb_part <- SettPartDekk(KB = cb_part, del = partinfo$part, har = partinfo$har, parameters = parameters)
   return(cb_part)
@@ -279,6 +284,7 @@ get_part_info <- function(part, parameters){
 #' @keywords internal
 #' @noRd
 merge_partdata_orgdesign <- function(partdata, orgdesign, partinfo, parameters){
+  HAR <- NULL
   d <- collapse::join(orgdesign$SKombs[[partinfo$kombname]], partdata, on = partinfo$cols, how = "right", multiple = T, verbose = F)
   d <- d[d[[partinfo$dekk]] == 1]
   d[is.na(HAR), HAR := 0]
@@ -290,7 +296,7 @@ merge_partdata_orgdesign <- function(partdata, orgdesign, partinfo, parameters){
 #' @keywords internal
 #' @noRd
 SettPartDekk <- function(KB, del = "", har = paste0(del, "_HAR"), betcols = NULL, parameters) {
-  
+  H <- O <- KH <- KL <- KHOMK <- KLOMK <- x <- NULL
   IntervallHull = parameters$DefDesign$IntervallHull
   
   kol <- as.character(parameters$DefDesign$DelKolN[del])
@@ -331,6 +337,7 @@ SettPartDekk <- function(KB, del = "", har = paste0(del, "_HAR"), betcols = NULL
 #' @keywords internal
 #' @noRd
 set_partdata_bruk <- function(partdata, partinfo){
+  Bruk <- f <- x <- NULL
   bycols = unlist(partinfo[c("colsomk", "betcols")], use.names = F)
   part_aggregate <- partinfo$part %in% partinfo$aggregate
   
@@ -356,7 +363,8 @@ merge_cbpart_to_full <- function(full, cb_part){
 filter_cbpart <- function(cb_part, partinfo){
   out <- list()
   n_pri <- max(collapse::fndistinct(cb_part[[partinfo$pri]], g = collapse::GRP(cb_part, partinfo$colsomk)))
-  out[["status"]] <- ifelse(n_pri == 1, "P", "B") # omdøp til Partiell/Kodebok
+  # omdøp til Partiell/Kodebok
+  out[["status"]] <- ifelse(n_pri == 1, "P", "B") 
   items <- c("cols", "colsomk")
   if(n_pri != 1) items <- c("betcols", items)  
   out[["codebook"]] <- unique(cb_part[, .SD, .SDcols = unlist(partinfo[items], use.names = F)])
@@ -377,7 +385,7 @@ switch_cbpart_to_filter <- function(cb_part, partinfo){
 get_dekk <- function(full){
   omkkols <- grep("_omk$", names(full), value = T)
   data.table::setkeyv(full, omkkols)
-  Dekk <- unique(full[, ..omkkols])
+  Dekk <- unique(full[, .SD, .SDcols = omkkols])
   data.table::setnames(Dekk, names(Dekk), gsub("_omk$", "", names(Dekk)))
   return(Dekk)
 }

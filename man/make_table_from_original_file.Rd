@@ -6,6 +6,11 @@
 \usage{
 make_table_from_original_file(file_number, parameters)
 }
+\arguments{
+\item{file_number}{fil nummer}
+
+\item{parameters}{globale parametre}
+}
 \description{
 Read and formats an original file before stacking
 }

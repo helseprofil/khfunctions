@@ -60,7 +60,7 @@ find_design_after_filter <- function(file, parameters, originaldesign = NULL, ou
   
   outdesign <- FinnRedesignForFilter(ORGd = originaldesign, Filter = designfilter, parameters = parameters)$Dekk
   outcols <- setdiff(names(outdesign), filtercolumns)
-  outdesign <- outdesign[, ..outcols]
+  outdesign <- outdesign[, .SD, .SDcols = outcols]
   return(find_filedesign(file = outdesign, filename = filename, parameters = parameters))
 }
 
@@ -85,17 +85,17 @@ FinnRedesignForFilter <- function(ORGd, Filter, parameters) {
 #' @family duckdb
 #' @noRd
 generate_tmp_predrate <- function(con, gentable, design, parameters){
-  khtools::msg("\n* Henter ut RATE å standardisere mot")
+  khtools::msg("\n* Henter ut RATE \u00e5 standardisere mot")
   missyears <- parameters$MOVAV$missyears
   merge_teller_nevner(parameters = parameters, standardfiles = TRUE, design = design)
   standardkube_name <- "STANDARD_KUBE"
-  if(!khtools::duckdb_table_exists(con, standardkube_name)) stop("Prøver å standardisere, men STANDARD_KUBE har ikke blitt skrevet til duckdb")
+  if(!khtools::duckdb_table_exists(con, standardkube_name)) stop("Pr\u00f8ver \u00e5 standardisere, men STANDARD_KUBE har ikke blitt skrevet til duckdb")
   
   aar_exist <- DBI::dbGetQuery(con, sprintf("SELECT DISTINCT AARl AS AAR FROM %s", khtools::sql_quote_I(con, standardkube_name)))$AAR
   if(missyears$n > 0 && any(missyears$years %in% aar_exist)){
     problem <- intersect(missyears$years, aar_exist)
-    warning("\n--\n** OBS! Mangler tall for år som skal standardiseres mot: ", paste(problem, collapse = ", "), 
-            "\n*** Dette vil påvirke landsraten i standardiseringsperioden!\n--\n", immediate. = TRUE)
+    warning("\n--\n** OBS! Mangler tall for \u00e5r som skal standardiseres mot: ", paste(problem, collapse = ", "), 
+            "\n*** Dette vil p\u00e5virke landsraten i standardiseringsperioden!\n--\n", immediate. = TRUE)
     sql <- sprintf('DELETE FROM %s WHERE AARl IN (%s)', khtools::sql_quote_I(con, standardkube_name), paste(missyears$years, collapse = ", "))
     invisible(DBI::dbExecute(con, sql))
   }
@@ -135,8 +135,8 @@ generate_tmp_predrate <- function(con, gentable, design, parameters){
   if(ukurante[, .N] > 0){
     khtools::msg(paste0("\n!!! Missing verdier i standardteller og/eller standardnevner (", ukurante[, .N], ")"))
     khtools::msg("-Dette KAN gi problemer, da PREDTELLER - og dermed MEIS - ikke kan beregnes for disse strataene: \n")
-    khtools::msg("-Dersom det faktisk mangler tall kan det være behov for å justere startår")
-    khtools::msg("-Følgende unike verdier for ulike dimensjonene er påvirket: ")
+    khtools::msg("-Dersom det faktisk mangler tall kan det v\u00e6re behov for \u00e5 justere start\u00e5r")
+    khtools::msg("-F\u00f8lgende unike verdier for ulike dimensjonene er p\u00e5virket: ")
     for(dim in dims){khtools::msg(paste0("- ", dim, ": ", paste(unique(ukurante[[dim]]), collapse = ", ")))}
   }
   
@@ -229,7 +229,7 @@ generate_tmp_predteller <- function(con, tables, parameters){
   khtools::duckdb_create_new_table(con, target = tmp_predteller_sql,
                                    select_sql = sql_generate)
   
-  khtools::msg("- Redesigner for å matche KUBE")
+  khtools::msg("- Redesigner for \u00e5 matche KUBE")
   prednevnerdesign <- find_filedesign(filename = tables[["PREDNEVNER"]], parameters = parameters, copy_fileinfo_from = parameters$files$PREDNEVNER)
   cubedesign <- list(Part = parameters$CUBEdesign)
   redesign <- find_redesign(orgdesign = prednevnerdesign, targetdesign = cubedesign, aggregate = parameters$DefDesign$AggVedStand, parameters = parameters)
@@ -242,7 +242,7 @@ generate_tmp_predteller <- function(con, tables, parameters){
 #' @noRd
 add_meisskala <- function(parameters){
   if(parameters$PredFilter$ref_year_type != "Specific") return(invisible(NULL))
-  khtools::msg("- Legger til MEISskala for å justere MEIS\n")
+  khtools::msg("- Legger til MEISskala for \u00e5 justere MEIS\n")
   
   con <- parameters$duck
   tbl_sql <- khtools::sql_quote_I(con, "KUBE")

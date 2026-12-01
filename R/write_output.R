@@ -74,7 +74,7 @@ add_lks_filter <- function(con) {
 sort_bef_gkny_duckdb <- function(con){
   khtools::msg("\n Sorterer befolkningsfilgruppe")
   
-  dims <- khfunctions:::identify_nonvalues(khtools::duckdb_get_columns(con, "FILGRUPPE"))
+  dims <- identify_nonvalues(khtools::duckdb_get_columns(con, "FILGRUPPE"))
   sort <- c("lks", "AARl", "ALDERl", "GEO", "KJONN", "UTDANN", "INNVKAT", "LANDBAK")
   sortdims <- union(sort, dims)
   sortdims_sql <- paste(sortdims, collapse = ", ")
@@ -233,9 +233,12 @@ generate_allvis_select <- function(parameters){
 #' @param duck TRUE/FALSE, is data to be written located in duckdb
 #' @param tablename name of table in duckdb to be stored
 #' @examples
-#' # LagKUBE("KUBENAVN", dumps = list(PRIKKpre = "STATA", PRIKKpost = c("CSV", "STATA", "R"))
-#' # LagFilgruppe("FILGRUPPENAVN", dumps = list(RSYNT1pre = "STATA", KODEBOKpost = c("CSV", "STATA", "R") )
-#' # LagFilgruppe("FILGRUPPENAVN", dumps = list(RSYNT1pre = "envir", KODEBOKpost = c("envir", "R") ))
+#' # LagKUBE("KUBENAVN", 
+#'     dumps = list(PRIKKpre = "STATA", PRIKKpost = c("CSV", "STATA", "R")))
+#' # LagFilgruppe("FILGRUPPENAVN", 
+#'     dumps = list(RSYNT1pre = "STATA", KODEBOKpost = c("CSV", "STATA", "R")))
+#' # LagFilgruppe("FILGRUPPENAVN", 
+#'     dumps = list(RSYNT1pre = "envir", KODEBOKpost = c("envir", "R")))
 save_filedump_if_requested <- function(dumpname = c("RSYNT1pre", "RSYNT1post", "RESHAPEpre", "RESHAPEpost", "RSYNT2pre", "RSYNT2post",
                                                     "KODEBOKpre", "KODEBOKpost", "RSYNT_PRE_FGLAGRINGpre", "RSYNT_PRE_FGLAGRINGpost",
                                                     "MOVAVpre", "MOVAVpost", "SLUTTREDIGERpre", "SLUTTREDIGERpost", 
@@ -280,6 +283,7 @@ save_filedump_if_requested <- function(dumpname = c("RSYNT1pre", "RSYNT1post", "
 #' @keywords internal
 #' @noRd
 write_access_specs <- function(parameters){
+  FILVERSJON <- ID <- NULL
   if(!parameters$write) return(invisible(NULL))
   specs <- data.table::rbindlist(list(melt_access_spec(parameters$CUBEinformation, name = "KUBER"),
                                       melt_access_spec(parameters$TNPinformation, name = "TNP_PROD")))
@@ -309,7 +313,9 @@ write_access_specs <- function(parameters){
 #' @keywords internal
 #' @noRd
 melt_access_spec <- function(dscr, name = NULL){
-  if(is.null(name)){
+  Tabell <- NULL
+
+    if(is.null(name)){
     name <- deparse(substitute(dscr))
   }
   d <- data.table::as.data.table(dscr)

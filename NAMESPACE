@@ -18,16 +18,22 @@ importFrom(data.table,
   .N,
   .NGRP,
   .SD,
-  data.table
+  data.table,
+  let,
+  set,
+  setcolorder,
+  setnames
 )
 importFrom(methods,is)
 importFrom(stats,setNames)
 importFrom(utils,
+  View,
   capture.output,
   combn,
   head,
   lsf.str,
   modifyList,
+  str,
   tail,
   write.table
 )

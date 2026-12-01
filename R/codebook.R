@@ -12,6 +12,7 @@
 #' Invisibly NULL dersom ingen kolonner skal omkodes.
 #' Ellers en liste med kodebokutvalg og kolonner som skal omkodes.
 recode_columns_with_codebook <- function(filedescription, parameters){
+  FELTTYPE <- NULL
   con <- parameters$duck
   
   save_filedump_if_requested(dumpname = "KODEBOKpre", dt = NULL, parameters = parameters, koblid = filedescription$KOBLID, duck = TRUE, tablename = "temp_orgfile")
@@ -106,7 +107,6 @@ apply_all_codebook_mappings <- function(con, tablename, mapped_cols){
 
 
 create_codebooklog_tables <- function(con){
-  
   khtools::duckdb_drop_tables(con, c("codebooklog", "codebooklog_append"))
   
   invisible(DBI::dbExecute(con,
@@ -131,6 +131,8 @@ create_codebooklog_tables <- function(con){
 }
 
 build_codebook_mapping <- function(con, col, codebook, koblid){
+  i.DELID <- i.NYKODE <- OMK_FINAL <- OMK_KB <- FELTTYPE <- TYPE <- ORG <- NULL
+  
   values <- data.table::setDT(
     DBI::dbGetQuery(con,
                     sprintf("SELECT %s AS ORG,
@@ -148,7 +150,7 @@ build_codebook_mapping <- function(con, col, codebook, koblid){
     values[, OMK_FINAL := OMK_KB]
     
     kb_log <- values[is.na(OMK_KB) | ORG != OMK_KB
-                     ][, .(KOBLID = koblid, 
+                     ][, list(KOBLID = koblid, 
                              DELID,
                              FELTTYPE = col,
                              TYPE = "KB",
@@ -186,7 +188,7 @@ build_codebook_mapping <- function(con, col, codebook, koblid){
                                             OMK = sub_cb$NYKODE[i],
                                             FREQ = freq_i)
           } else {
-            log_i <- values[idx, .(KOBLID = koblid, 
+            log_i <- values[idx, list(KOBLID = koblid, 
                                    DELID = sub_cb$DELID[i],
                                    FELTTYPE = col,
                                     TYPE = "SUB",
@@ -223,7 +225,7 @@ build_codebook_mapping <- function(con, col, codebook, koblid){
   if(col != "GEO" && !grepl("^VAL\\d+$", col)){
     unchanged_log <- values[
       !is.na(OMK_FINAL) & ORG == OMK_FINAL,
-      .(
+      list(
         KOBLID = koblid,
         DELID = NA_character_,
         FELTTYPE = col,
@@ -245,7 +247,7 @@ build_codebook_mapping <- function(con, col, codebook, koblid){
 
   khtools::duckdb_write_table(
     con = con, table = sprintf("temp_codebook_map_%s", tolower(col)),
-    data = values[, .(ORG, OMK = OMK_FINAL)], overwrite = TRUE)
+    data = values[, list(ORG, OMK = OMK_FINAL)], overwrite = TRUE)
   
   return(n_recoded)
 }

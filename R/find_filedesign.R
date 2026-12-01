@@ -11,7 +11,7 @@
 #' @noRd
 find_filedesign <- function(file = NULL, filename = NULL, parameters, copy_fileinfo_from = NULL){
   if(is.null(file) && is.null(filename)) stop("File or filename must be provided")
-  if(is.null(filename) && !data.table::is.data.table(file)) stop("file må være data.table")
+  if(is.null(filename) && !data.table::is.data.table(file)) stop("file m\u00e5 v\u00e6re data.table")
   fileparameters <- list(amin = getOption("khfunctions.amin"), amax = getOption("khfunctions.amax"))
   con <- parameters$duck
   isduck <- khtools::duckdb_table_exists(con = con, tablename = filename)
@@ -87,7 +87,7 @@ get_parts_design <- function(designdata, fileparameters, args){
   out <- list()
   for(part in args$parts_in_file){
     columns <- args$part_columns[[part]]
-    part_data <- unique(designdata[, ..columns])[, paste0(part, "_HAR") := 1]
+    part_data <- unique(designdata[, .SD, .SDcols = columns])[, paste0(part, "_HAR") := 1]
     if(part == "A") part_data <- fill_age_interval_gaps(agedata = part_data, agecolumns = columns, fileparameters = fileparameters)
     data.table::setkeyv(part_data, columns)
     out[[part]] <- part_data
@@ -124,8 +124,8 @@ find_combination <- function(part, designs, args){
   if(length(part_combinations) == 0) return(invisible(NULL))
   for(column_part in part_combinations) columns <- c(columns, args$part_columns[[column_part]])
   
-  combinations_observed <- unique(designs$observed[, ..columns])
-  combinations_full <- unique(designs$full[, ..columns])[, let(HAR = 0)]
+  combinations_observed <- unique(designs$observed[, .SD, .SDcols = columns])
+  combinations_full <- unique(designs$full[, .SD, .SDcols = columns])[, let(HAR = 0)]
   combinations_full[combinations_observed, on = names(combinations_observed), let(HAR = 1)]
   data.table::setkeyv(combinations_full, columns)
   return(combinations_full)

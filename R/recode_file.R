@@ -65,7 +65,7 @@ do_filter_dimensions_duckdb <- function(con, tablename, filters, parameters){
     khtools::duckdb_replace_existing_table(con, target = tablename, select_sql = filter_sql)
     n_after <- DBI::dbGetQuery(con, sprintf("SELECT COUNT(*) AS N FROM %s",  khtools::sql_quote_I(con, tablename)))$N
     filterpartsname <- as.character(parameters$DefDesign$DelKolN[filterparts])
-    khtools::msg(sprintf("-- Filtrering på %s: %s -> %s rader", paste(filterpartsname, collapse = ", "), n_before, n_after))
+    khtools::msg(sprintf("-- Filtrering p\u00e5 %s: %s -> %s rader", paste(filterpartsname, collapse = ", "), n_before, n_after))
   }
 }
 
@@ -136,7 +136,7 @@ fix_recode_geo_duckdb <- function(con, tablename, parameters){
     }, add = TRUE)
   
   khtools::duckdb_write_table(con, "tmp_helsereg", data = parameters$HELSEREG)
-  khtools::duckdb_write_table(con, "tmp_geokoder_b", data = unique(parameters$GeoKoder[GEOniv == "B", .(GEO)]))
+  khtools::duckdb_write_table(con, "tmp_geokoder_b", data = unique(parameters$GeoKoder[GEOniv == "B", list(GEO)]))
   
   has_fylke <- "FYLKE" %in% khtools::duckdb_get_columns(con, tablename)
   fylke_sql <- if(has_fylke){
@@ -271,7 +271,7 @@ do_filter_dimensions <- function(dt, filters){
   orgrow <- dt[, .N]
   dt <- collapse::join(dt, filtered, how = "inner", overid = 2, verbose = 0)
   filtrow <- dt[, .N]
-  if(filtrow != orgrow) khtools::msg("\n** Filtrerer på", names(filtered), "\n** rader før:", orgrow, ", og etter: ", filtrow)
+  if(filtrow != orgrow) khtools::msg("\n** Filtrerer p\u00e5", names(filtered), "\n** rader f\u00f8r:", orgrow, ", og etter: ", filtrow)
   return(dt)
 }
 
@@ -289,7 +289,7 @@ do_recode_and_aggregate_dimensions <- function(dt, recode, cols, parameters){
     data.table::set(dt, j = partinfo$cols, value = dt[, .SD, .SDcols = partinfo$colsomk])
     data.table::set(dt, j = partinfo$colsomk, value = NULL)
     dt <- do_aggregate_file(file = dt)
-    khtools::msg(paste0("\n** Omkoder og aggregerer ", partinfo$name, ", rader nå: ", nrow(dt)))
+    khtools::msg(paste0("\n** Omkoder og aggregerer ", partinfo$name, ", rader n\u00e5: ", nrow(dt)))
   }
   return(dt)
 }
@@ -297,6 +297,8 @@ do_recode_and_aggregate_dimensions <- function(dt, recode, cols, parameters){
 #' @keywords internal
 #' @noRd
 fix_recode_geo <- function(dt, parameters){
+  GEOniv_omk <- HELSEREG <- NULL
+  
   dt[GEOniv_omk == "L", let(GEO = "0", FYLKE = "00")]
   dt[GEOniv_omk == "F", let(GEO = substr(GEO, 0, 2))]
   dt[GEOniv_omk == "K", let(GEO = substr(GEO, 0, 4))]

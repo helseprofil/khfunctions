@@ -72,7 +72,7 @@ merge_teller_nevner <- function(parameters, standardfiles = FALSE, design = NULL
   } else {
     khtools::duckdb_drop_tables(con, tntype)
     invisible(DBI::dbExecute(con, paste0("CREATE TABLE ", tntype, " AS SELECT * FROM ", tablename_teller)))
-    khtools::msg("\n* Ferdig merget", tntype, ". Har ikke nevnerfil, så", tntype, " = tellerfil")
+    khtools::msg("\n* Ferdig merget", tntype, ". Har ikke nevnerfil, s\u00e5", tntype, " = tellerfil")
   }
   
   do_filter_invalid_geo_alder_kjonn(con = con, tablename = tntype)
@@ -129,7 +129,7 @@ do_filter_invalid_geo_alder_kjonn <- function(con, tablename){
 
 
 #' @title get_initialdesign
-#' @param parameters global parameters
+#' @noRd
 get_initialdesign <- function(design, tellerfildesign, nevnerfildesign, parameters){
   
   if(!is.null(design)) return(design)
@@ -147,7 +147,9 @@ get_initialdesign <- function(design, tellerfildesign, nevnerfildesign, paramete
 }
 
 #' FinnFellesTab (kb)
-#' @param parameters global parameters
+#' @param DF1 Første fildesign.
+#' @param DF2 Andre fildesign.
+#' @param parameters Globale kubeparametre.
 FinnFellesTab <- function(DF1, DF2, parameters) {
   # khtools::msg("- Finner fellestab for", DF1, "og", DF2)
   FTabs <- list()
@@ -157,8 +159,8 @@ FinnFellesTab <- function(DF1, DF2, parameters) {
   RD1 <- find_redesign(orgdesign = DF1, targetdesign = list(Part = FTabs), parameters = parameters)$FULL
   RD2 <- find_redesign(orgdesign = DF2, targetdesign = list(Part = FTabs), parameters = parameters)$FULL
   omktabs <- grep("_omk$", names(RD1), value = T)
-  Dekk <- collapse::join(unique(RD1[, ..omktabs]), 
-                         unique(RD2[, ..omktabs]), 
+  Dekk <- collapse::join(unique(RD1[, .SD, .SDcols = omktabs]), 
+                         unique(RD2[, .SD, .SDcols = omktabs]), 
                          how = "i", on = omktabs, overid = 2, verbose = 0)
   rm(RD1, RD2)
   gc()
@@ -237,7 +239,7 @@ FinnKubeDesign <- function(KUBEdscr, ORGd, bruk0 = TRUE, FGP = list(amin = 0, am
           Deler[[del]] <- orgd_part
         }
       } else {
-        Deler[[del]] <- ORGd$Part[[del]][, ..koldel]
+        Deler[[del]] <- ORGd$Part[[del]][, .SD, .SDcols = koldel]
       }
     } 
   }
@@ -256,7 +258,7 @@ do_redesign_table_duckdb <- function(con, newtable, orgtable, filedesign, target
                                    select_sql = sprintf("SELECT * FROM %s", 
                                                         khtools::sql_quote_I(con, orgtable)))
   redesign <- find_redesign(orgdesign = filedesign, targetdesign = targetdesign, parameters = parameters)
-  if(nrow(redesign$Udekk) > 0) khtools::msg("\n-- Filen", orgtable, "mangler tall for ", nrow(redesign$Udekk), "strata. Disse får flagg = 9 under omkoding")
+  if(nrow(redesign$Udekk) > 0) khtools::msg("\n-- Filen", orgtable, "mangler tall for ", nrow(redesign$Udekk), "strata. Disse f\u00e5r flagg = 9 under omkoding")
   filter_and_recode_table_duckdb(con = con, tablename = newtable, redesign = redesign, parameters = parameters)
 }
 
@@ -268,6 +270,8 @@ do_redesign_table_duckdb <- function(con, newtable, orgtable, filedesign, target
 #' @keywords internal
 #' @noRd
 set_rectangularized_cube_design <- function(colnames, design, parameters, tnfname) {
+  FRA <- TIL <- FYLKE <- NULL
+  
   DTlist <- list()
   delkolonner <- character(0)
   for (del in names(design)) {
@@ -277,7 +281,7 @@ set_rectangularized_cube_design <- function(colnames, design, parameters, tnfnam
       DTlist[[del]] <- data.table::setDT(design[[del]])
     }
   }
-  deler <- do.call(expand.grid.dt, DTlist)[, ..delkolonner]
+  deler <- do.call(expand.grid.dt, DTlist)[, .SD, .SDcols = delkolonner]
   
   rektangularisert <- data.table::data.table()    
   for (Gn in design[["Gn"]][["GEOniv"]]) {
@@ -287,7 +291,7 @@ set_rectangularized_cube_design <- function(colnames, design, parameters, tnfnam
     GEOK$FYLKE[subfylke] <- substr(GEOK$GEO[subfylke], 1, 2)
     GEOK$FYLKE[GEOK$GEOniv %in% c("H", "L")] <- "00"
     DELERg <- subset(deler, GEOniv == Gn)
-    rektangularisert <- data.table::rbindlist(list(expand.grid.dt(DELERg, GEOK[, .(GEO, FYLKE)]),
+    rektangularisert <- data.table::rbindlist(list(expand.grid.dt(DELERg, GEOK[, list(GEO, FYLKE)]),
                                                    rektangularisert))
   }
   
@@ -298,6 +302,7 @@ set_rectangularized_cube_design <- function(colnames, design, parameters, tnfnam
 
 #' @title get_removed_codes
 #' @description fetches info on geo codes removed during rectangularization
+#' @noRd
 report_removed_codes <- function(orgtable, recttable, parameters){
   orggeo <- DBI::dbGetQuery(parameters$duck, paste0("SELECT DISTINCT GEO FROM ", orgtable))[[1]]
   rectgeo <- DBI::dbGetQuery(parameters$duck, paste0("SELECT DISTINCT GEO FROM ", recttable))[[1]]
@@ -349,7 +354,7 @@ do_balance_missing_teller_nevner <- function(con, tablename){
   cols <- khtools::duckdb_get_columns(con, tablename)
   if (!all(c("TELLER", "NEVNER") %in% cols)) return(invisible(NULL))
   
-  khtools::msg("- Balanserer missing teller og nevner slik at sumNEVNER og sumTELLER er basert på likt antall år")
+  khtools::msg("- Balanserer missing teller og nevner slik at sumNEVNER og sumTELLER er basert p\u00e5 likt antall \u00e5r")
   table_sql <- khtools::sql_quote_I(con, tablename)
   maxf <- 'GREATEST("TELLER.f", "NEVNER.f")'
   

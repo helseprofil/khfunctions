@@ -4,6 +4,7 @@
 #' @param parameters global parameters
 #' @noRd
 generate_and_export_all_friskvik_indicators <- function(parameters) {
+  ID <- NULL
   if(!parameters$write) return(invisible(NULL))
   indikatorer <- parameters$friskvik[, .SD, .SDcols = c("INDIKATOR", "ID")]
   if (nrow(indikatorer) == 0){
@@ -24,12 +25,13 @@ generate_and_export_all_friskvik_indicators <- function(parameters) {
 #' Genererer og skriver hver enkelt friskvikfil 
 #' @noRd
 generate_and_export_friskvik_indicator <- function(id, parameters){
+  ID <- KUBE_NAVN <- NULL
   con <- parameters$duck
   FVdscr <- parameters$friskvik[ID == id]
   if(nrow(FVdscr) != 1) stop("Fant ikke unik FRISKVIK-definisjon for ID = ", id)
   
   if(!FVdscr$MODUS %in% c("K", "F", "B")){
-    khtools::msg("\n*** ADVARSEL: modus ", FVdscr$MODUS, " støttes ikke for FRISKVIK")
+    khtools::msg("\n*** ADVARSEL: modus ", FVdscr$MODUS, " st\u00f8ttes ikke for FRISKVIK")
     return(invisible(NULL))
   }
 
@@ -153,7 +155,9 @@ generate_and_export_friskvik_indicator <- function(id, parameters){
 #' @param year friskvikår, default = getOption("khfunctions.profileyear")
 #' @export
 generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id = NULL, year = getOption("khfunctions.profileyear")){
-  if(is.null(cubename)) stop("cubename kan ikke være NULL")
+  ID <- KUBE_NAVN <- NULL
+  
+  if(is.null(cubename)) stop("cubename kan ikke v\u00e6re NULL")
   overwritewarning <- paste(
     "\n** Filer overskrives om de eksisterer",
     "\n** Bare csv-mappen endres, eksisterende godkjentmapper endres IKKE!"
@@ -186,7 +190,7 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
     ids <- indicators$ID
     names <- indicators$INDIKATOR
   } else if(any(!friskvik_id %in% indicators$ID)){
-    stop("Minst en av ønskede FRISKVIK-IDer (",
+    stop("Minst en av \u00f8nskede FRISKVIK-IDer (",
          paste(friskvik_id, collapse = ", "),
          ") finnes ikke i FRISKVIK-tabellen!"
       )
@@ -195,7 +199,7 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
     names <- indicators[ID %in% friskvik_id]$INDIKATOR
   }
  
-  khtools::msg("* Lager følgende friskvikfiler, FRISKVIK-ID(er):",
+  khtools::msg("* Lager f\u00f8lgende friskvikfiler, FRISKVIK-ID(er):",
                         paste0("\n- INDIKATOR: ",names, ", ID: ", ids), overwritewarning)
   
   cube_name <- sprintf("%s_%s.parquet", valid_cube$KUBE_NAVN, valid_cube$DATOTAG_KUBE)

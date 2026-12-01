@@ -7,7 +7,7 @@
 get_cubeparameters(user_args = list())
 }
 \arguments{
-\item{args}{arguments passed to LagKUBE}
+\item{user_args}{Navngitt liste med argumenter fra \code{LagKUBE()}.}
 }
 \value{
 A list of relevant parameters

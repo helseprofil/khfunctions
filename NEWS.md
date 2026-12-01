@@ -2,8 +2,12 @@
 
 - Implementere ny versjon av khtools for pakke-config
 - Implementere ny arkitektur for filstier og kolonnelister fra config-arkitektur
-- Rettet ikke-kritisk feil i `do_collect_naboprikk` hvor `naboprikket` alltid ble opprettet på nytt. 
+- Lagt til lokal cachet snuttliste, for tilfeller det githubkall ved oppstart feiler
+- Rettet ikke-kritisk feil i `do_collect_naboprikk` hvor `naboprikket` alltid ble opprettet på nytt selv om den fantes. 
 - Rettet feil i `filter_invalid_geo_alder_kjonn` som ikke sjekket etter ukjent alder, bare invalid alder.
+
+## Andre endringer
+- Fikset dokumentasjon og bindinger til globale variabler. Pakken passerer nå alle tester i `devtools::check()`
 
 # khfunctions 2.0.10
 
@@ -203,7 +207,7 @@
 
 # khfunctions 1.1.6 (2026-02-25)
 
-# Bugfix
+## Bugfix
 - Fixed message on recoding when no values recoded
 - In read_org_excel, sheet name is now forced as character
 
@@ -356,7 +360,7 @@
 * In `compute_new_value_from_formula()`, the .n column is now set to the maximum of the included .n-columns. Previously it was set to 1. 
 * In `estimate_prednevner()`, missing years are filtered out to ensure match between observed and predicted teller. Otherwise, MEIS was not correct.
 
-# Other changes
+## Other changes
 * Improved reporting on 99-codes in `LagFilgruppe`
 
 # khfunctions 1.0.11 (2025-08-13)

@@ -6,6 +6,13 @@
 \usage{
 ungdata_reshape_questions(data, questions, fd = NULL)
 }
+\arguments{
+\item{data}{filgruppe}
+
+\item{questions}{spørsmål som skal reshapes}
+
+\item{fd}{filbeskrivelse, hentes automatisk dersom NULL}
+}
 \description{
 For å lage kombinasjonsindikatorer av ungdata må dataene reshapes før den generelle RSYNT1-snutten slår inn
 Denne funksjonen reshaper data og lager et langt datasett hvor disse spørsmålene er lagt i TAB1 og TAB3

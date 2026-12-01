@@ -48,7 +48,7 @@ read_filegroups_and_add_values <- function(filegroup = NULL, parameters, transla
   if(length(FILGRUPPER$FILGRUPPE) != 1) stop(paste0("FILGRUPPE ", filegroup, " finnes ikke, er duplisert, eller er satt til inaktiv"))
   
   isalderalle <- is_not_empty(FILGRUPPER$ALDER_ALLE)
-  if(isalderalle && !grepl("^\\d+_\\d+$", FILGRUPPER$ALDER_ALLE)) stop("Feil format på ALDER_ALLE for FILGRUPPE ", filegroup)
+  if(isalderalle && !grepl("^\\d+_\\d+$", FILGRUPPER$ALDER_ALLE)) stop("Feil format p\u00e5 ALDER_ALLE for FILGRUPPE ", filegroup)
   if(isalderalle){
     alle_aldre <- as.integer(data.table::tstrsplit(FILGRUPPER$ALDER_ALLE, "_"))
     amin <- alle_aldre[1]
@@ -62,7 +62,7 @@ read_filegroups_and_add_values <- function(filegroup = NULL, parameters, transla
   valnamecols <- valnamecols[vapply(FILGRUPPER[valnamecols],is_not_empty,logical(1))]
   
   if(translate_bef && grepl("BEF_GKny", filegroup, ignore.case = TRUE)){
-    if(is.null(parameters[["TNPinformation"]])) stop("Forsøker å lese parameters$TNPinformation, men den finnes ikke")
+    if(is.null(parameters[["TNPinformation"]])) stop("Fors\u00f8ker \u00e5 lese parameters$TNPinformation, men den finnes ikke")
     befcol <- valnamecols[unlist(FILGRUPPER[valnamecols], use.names = FALSE) == "BEF"]
     correctbef <- unique(grep("^BEF|^mBEF", unlist(parameters$TNPinformation[c("TELLERKOL", "NEVNERKOL")],
                                                    use.names = FALSE),value = TRUE))
@@ -88,6 +88,8 @@ read_filegroups_and_add_values <- function(filegroup = NULL, parameters, transla
 #' Reads and combine orginnleskobl, originalfiler, and filgrupper from ACCESS.
 #' @noRd
 get_read_parameters <- function(parameters){
+  FILGRUPPE <- FILNAVN <- FORMAT <- DEFAAR <- NULL
+
   orginnleskobl <- data.table::setDT(
     DBI::dbGetQuery(parameters$dbh, 
                     sprintf("SELECT * FROM ORGINNLESkobl WHERE FILGRUPPE='%s'", 
@@ -114,6 +116,7 @@ get_read_parameters <- function(parameters){
 }
 
 get_codebook <- function(parameters){
+  ORGKODE <- NULL
   codebook <- data.table::setDT(
     DBI::dbGetQuery(parameters$dbh, 
                     sprintf("SELECT FELTTYPE, DELID, TYPE, ORGKODE, NYKODE FROM KODEBOK WHERE FILGRUPPE='%s' AND %s", 

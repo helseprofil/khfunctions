@@ -15,6 +15,8 @@ extend_to_periods <- function(dt, periods){
 #' Uses table KnrHarm in ACCESS, read into parameters, for recoding to current geographical codes.
 #' @noRd 
 do_harmonize_geo <- function(file, vals = list(), rectangularize = TRUE, parameters) {
+  GEO_omk <- HARMstd <-  FYLKE <- FRA <- TIL <- HAR <- NULL
+    
   geoomk <- parameters$KnrHarm
   georecode <- sum(collapse::funique(file$GEO) %in% geoomk$GEO)
   if(georecode > 0){
@@ -49,17 +51,20 @@ do_harmonize_geo <- function(file, vals = list(), rectangularize = TRUE, paramet
 #' @description
 #' For å lage kombinasjonsindikatorer av ungdata må dataene reshapes før den generelle RSYNT1-snutten slår inn
 #' Denne funksjonen reshaper data og lager et langt datasett hvor disse spørsmålene er lagt i TAB1 og TAB3
+#' @param data filgruppe
+#' @param questions spørsmål som skal reshapes
+#' @param fd filbeskrivelse, hentes automatisk dersom NULL
 #' @export
 ungdata_reshape_questions <- function(data, questions, fd = NULL){
   if(is.null(fd)) fd <- get("filedescription", envir = parent.frame())
   cols <- intersect(names(data), questions)
-  khtools::msg("- reshaper følgende spørsmål til TAB1 (svar) + TAB3 (spørsmål): ", paste(cols, collapse = ", "))
+  khtools::msg("- reshaper f\u00f8lgende sp\u00f8rsm\u00e5l til TAB1 (svar) + TAB3 (sp\u00f8rsm\u00e5l): ", paste(cols, collapse = ", "))
   data <- data.table::melt(data, 
                            variable.name = fd[["TAB3"]], 
                            value.name = fd[["TAB1"]], 
                            measure.vars = cols, 
                            variable.factor = FALSE)
-  data <- data[!is.na(x), env = list(x = fd[["TAB1"]])]
+  data[is.na(data[[fd[["TAB1"]]]])]
   return(data)
 }
 
@@ -68,8 +73,11 @@ ungdata_reshape_questions <- function(data, questions, fd = NULL){
 #' En funksjon som definerer startår for de ulike kategoriene i TAB3, 
 #' slik at tidsseriene kan starte på ulikt tidspunkt. 
 #' Tall før startåret for hver kategori settes til NA og flaggkolonnene settes til 1. 
+#' @param data filgruppe
+#' @param tab3_start navngitt liste med ulike startaar for hver kategori i TAB3
 #' @export
 ungdata_set_startaar_tab3 <- function(data, tab3_start){
+  i.aar_start <- aar_start <- NULL
   tab3_exist <- unique(data[["TAB3"]])
   if(!all(names(tab3_start) %in% tab3_exist)){
     mismatch <- setdiff(names(tab3_start), tab3_exist)
@@ -93,6 +101,7 @@ ungdata_set_startaar_tab3 <- function(data, tab3_start){
 }
 
 ungdata_get_startaar_tab3 <- function(data){
+  ANTALL.f <- NULL
   tab3_exist <- unique(data[["TAB3"]])
   out <- list()
   for(tab in tab3_exist){

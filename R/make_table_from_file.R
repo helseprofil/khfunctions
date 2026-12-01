@@ -1,7 +1,10 @@
 #' @title make_table_from_original_file
 #' @description
 #' Read and formats an original file before stacking
+#' @param file_number fil nummer
+#' @param parameters globale parametre
 make_table_from_original_file <- function(file_number, parameters){
+  DF <- NULL
   report_filegroup_progress(file_number = file_number, parameters = parameters)
   con <- parameters$duck
   clean_tempfiles(con = con)
@@ -20,7 +23,7 @@ make_table_from_original_file <- function(file_number, parameters){
   give_columns_default_names_duckdb(filedescription = filedescription, defcolumns = filecolumns$have, con = con)
   do_handle_kastkols_duckdb(kastkols = filedescription$KASTKOLS, con = con)  
   do_reshape_var_duckdb(filedescription = filedescription, con = con)
-  do_split_multihead(dt = DF, filedescription = filedescription, con = con, tablename = "temp_orgfile")
+  do_split_multihead(filedescription = filedescription, con = con, tablename = "temp_orgfile")
   
   if(is_not_empty(filedescription$RSYNT2)){
     do_special_handling(name = "RSYNT2", tablename = "temp_orgfile", dt_name = "DF", 
@@ -72,7 +75,7 @@ set_manheader_duckdb <- function(manheader, con){
   old <- manheader_to_vector(manheader_split[[1]], "old", origcols)
   new <- manheader_to_vector(manheader_split[[2]], "new", origcols)
   
-  if(length(old) != length(new)) stop("Feil i MANHEADER: Ulikt antall kolonner angitt på hver side av '='")
+  if(length(old) != length(new)) stop("Feil i MANHEADER: Ulikt antall kolonner angitt p\u00e5 hver side av '='")
   
   for(i in seq_along(old)){
     invisible(DBI::dbExecute(con,sprintf("ALTER TABLE temp_orgfile RENAME COLUMN %s TO %s",
@@ -101,7 +104,7 @@ manheader_to_vector <- function(string, old_new = c("old", "new"), origcols){
     if(!all(colnames %in% origcols)) stop("Feil i MANHEADER: Minst ett angitt gammelt kolonnenavn [", paste(colnames, collapse = ", "), "] eksisterer ikke i filen")
     return(colnames)
   }
-  stop("Feil i MANHEADER: både kolonnenavn og posisjon angitt som gamle kolonnenavn")
+  stop("Feil i MANHEADER: b\u00e5de kolonnenavn og posisjon angitt som gamle kolonnenavn")
 }
 
 ## default names and values----  
@@ -113,7 +116,7 @@ manheader_to_vector <- function(string, old_new = c("old", "new"), origcols){
 #' @noRd
 give_columns_default_names_duckdb <- function(filedescription, defcolumns, con){
   cols <- khtools::duckdb_get_columns(con, "temp_orgfile")
-  rename <- setNames(as.character(filedescription[, ..defcolumns]), defcolumns)
+  rename <- setNames(as.character(filedescription[, .SD, .SDcols = defcolumns]), defcolumns)
   rename <- rename[rename != names(rename)]
   idx <- which(rename %in% cols)
   rename <- rename[idx]
@@ -123,7 +126,7 @@ give_columns_default_names_duckdb <- function(filedescription, defcolumns, con){
   collision <- names(rename) %in% cols
   
   if(any(collision)) {
-    stop("Kan ikke gi standardkolonnenavn. Følgende målkolonner finnes allerede i filen: ",
+    stop("Kan ikke gi standardkolonnenavn. F\u00f8lgende m\u00e5lkolonner finnes allerede i filen: ",
          paste(names(rename)[collision], collapse = ", "))
   }
   
@@ -144,7 +147,7 @@ give_columns_default_names_duckdb <- function(filedescription, defcolumns, con){
 do_set_default_values_duckdb <- function(filedescription, defaultcolumns, con){
   if(length(defaultcolumns) == 0) return(invisible(NULL))
   
-  default <- filedescription[, ..defaultcolumns]
+  default <- filedescription[, .SD, .SDcols = defaultcolumns]
   default[, names(.SD) := lapply(.SD, function(x) sub("^<(.*)>$", "\\1", x))]
   existing_cols <- khtools::duckdb_get_columns(con, "temp_orgfile")
   cols_to_add <- setdiff(defaultcolumns, existing_cols)
@@ -207,7 +210,7 @@ do_reshape_var_duckdb <- function(filedescription, con){
   
   allcols <- khtools::duckdb_get_columns(con, "temp_orgfile")
   cols <- get_reshape_parameters(filedescription = filedescription, allcolumns = allcols)
-  if(length(intersect(cols$id, cols$measure)) > 0) stop("Kolonne kan ikke være både RESHAPEid og RESHAPEmeas")
+  if(length(intersect(cols$id, cols$measure)) > 0) stop("Kolonne kan ikke v\u00e6re b\u00e5de RESHAPEid og RESHAPEmeas")
   if(toupper(cols$var) %in% toupper(allcols)){
     matchcol <- allcols[toupper(allcols) == toupper(cols$var)]
     matchcol <- paste(matchcol, collapse = ", ")
@@ -228,16 +231,16 @@ do_reshape_var_duckdb <- function(filedescription, con){
   }
 
   if(!is.null(cols$id) && !all(cols$id %in% allcols)){
-    stop(paste0("Feil i RESHAPE: Kolonner angitt i RESHAPEid ikke funnet, her er kolonnelisten som går inn i reshape:\n\n",
+    stop(paste0("Feil i RESHAPE: Kolonner angitt i RESHAPEid ikke funnet, her er kolonnelisten som g\u00e5r inn i reshape:\n\n",
                 paste(capture.output(str(cols)), collapse = "\n"),
                 "\n\nKolonner i filen:\n", paste("- ", allcols, collapse = ",\n")))
   }
   if(!is.null(cols$measure) && !all(cols$measure %in% allcols)){
-    stop(paste0("Feil i RESHAPE: Kolonner angitt i RESHAPEmeas ikke funnet, her er kolonnelisten som går inn i reshape:\n\n",
+    stop(paste0("Feil i RESHAPE: Kolonner angitt i RESHAPEmeas ikke funnet, her er kolonnelisten som g\u00e5r inn i reshape:\n\n",
                paste(capture.output(str(cols)), collapse = "\n"),
                      "\n\nKolonner i filen:\n", paste("- ", allcols, collapse = ",\n")))
   }
-  if(length(cols$measure) == 0) stop("Feil i RESHAPE: Både RESHAPEid og RESHAPEmeas er tomme")
+  if(length(cols$measure) == 0) stop("Feil i RESHAPE: B\u00e5de RESHAPEid og RESHAPEmeas er tomme")
   
   measure_sql <- paste(khtools::sql_quote_I(con, cols$measure), collapse = ", ")
   
@@ -327,14 +330,11 @@ convert_na_to_empty_duckdb <- function(con) {
 #' @noRd
 do_recode_tknr <- function(tknr, parameters){
   if (is_empty(tknr) || tknr != "1") return(invisible(NULL))
-  
+  con <- parameters$duck
   on.exit(khtools::duckdb_drop_tables(con, "temp_tknr"), add = TRUE)
   khtools::msg("\n* Omkoder fra TKNR")
-  # DBI::dbWriteTable(parameters$duck, "temp_tknr", parameters$TKNR,overwrite = TRUE)
-  khtools::duckdb_write_table(parameters$duck, "temp_tknr", data = parameters$TKNR)
-  DBI::dbExecute(parameters$duck,
-                 "UPDATE temp_orgfile AS t SET GEO = x.NYKODE FROM temp_tknr AS x WHERE t.GEO = x.ORGKODE AND x.NYKODE IS NOT NULL"
-  )
+  khtools::duckdb_write_table(con, "temp_tknr", data = parameters$TKNR)
+  DBI::dbExecute(con,"UPDATE temp_orgfile AS t SET GEO = x.NYKODE FROM temp_tknr AS x WHERE t.GEO = x.ORGKODE AND x.NYKODE IS NOT NULL")
   invisible(NULL)
 }
 
@@ -362,7 +362,7 @@ check_if_all_columns_exist <- function(filecolumns, con){
   allcols <- khtools::duckdb_get_columns(con, "temp_orgfile")
   if(!all(oblig %in% allcols)) stop("Feil i innlesing: Kolonnene <", oblig[!(oblig %in% allcols)], "> finnes ikke\n")
   if(!all(have %in% allcols)) stop("Feil i innlesing: Kolonnene <", have[!(have %in% allcols)], "> finnes ikke\n")
-  if(!all(default %in% allcols)) stop("Feil i innlesing: Kolonnene <", default[!(default %in% allcols)], "> skulle fått default verdi, men finnes ikke\n")
+  if(!all(default %in% allcols)) stop("Feil i innlesing: Kolonnene <", default[!(default %in% allcols)], "> skulle f\u00e5tt default verdi, men finnes ikke\n")
   return(invisible(NULL))
 }
 
@@ -386,8 +386,8 @@ report_filegroup_progress <- function(file_number, parameters){
 #' @noRd
 identify_columns_in_file <- function(filedescription){
   cols <- getOption("kh.fgcols")
-  cols_in_file <- cols[grepl("^[^-<]", filedescription[, ..cols])]
-  cols_with_default_value <- cols[grep("^<.*>", filedescription[, ..cols])]
+  cols_in_file <- cols[grepl("^[^-<]", filedescription[, .SD, .SDcols = cols])]
+  cols_with_default_value <- cols[grep("^<.*>", filedescription[, .SD, .SDcols = cols])]
   return(list(have = cols_in_file, default = cols_with_default_value))
 }
 
@@ -401,22 +401,10 @@ clean_tempfiles <- function(con){
 # TO BE DELETED ---- 
 
 #' @description
-#' Sannsynligvis aldri i bruk (bare i gamle STATBANK/INNVAND-filer), kan kanskje pensjoneres
-#' @keywords deprecate
-#' @noRd
-merge_geo_d2 <- function(dt, filedescription){
-  # Merge GEO delt i to
-  if (filbesk$GEOd2 != "-" & !is.na(filbesk$GEOd2)) {
-    DF[, filbesk$GEOd2] <- gsub("^(\\d|\\d{3})$", "0\\1", DF[, filbesk$GEOd2]) # setter på ledende 0
-    DF$GEO <- paste(DF$GEO, DF[, filbesk$GEOd2], sep = "") # limer sammen GEO og GEOd2-kolonnen
-  }
-}
-
-#' @description
 #' Sannsynligvis aldri i bruk, kan kanskje pensjoneres
 #' @keywords deprecate
 #' @noRd
-do_split_multihead <- function(dt, filedescription, con, tablename){
+do_split_multihead <- function(filedescription, con, tablename){
   if(is_empty(filedescription$MULTIHEAD)) return(invisible(NULL))
   dt <- khtools::duckdb_fetch_table(con = con, tablename = tablename)
   mhl <- LesMultiHead(filedescription$MULTIHEAD)
@@ -424,44 +412,3 @@ do_split_multihead <- function(dt, filedescription, con, tablename){
   khtools::duckdb_write_and_replace_table_from_R(con = con, tablename = tablename, data = dt)
 }
 
-#' @title do_handle_fylltab
-#' @description
-#' Fills columns according to information provided in INNLESING::FYLLTAB
-#' Currently not in use, can be removed
-#' @noRd
-do_handle_fylltab <- function(filedescription, con, tablename){
-  if(is_empty(filedescription$FYLLTAB)) return(invisible(NULL))
-  dt <- khtools::duckdb_fetch_table(con = con, tablename = tablename)
-  cols <- trimws(strsplit(filedescription$FYLLTAB, ",")[[1]])
-  if(!all(cols %in% names(dt))) stop("Feil i FYLLTAB: ", paste0("Kolonner ", paste(cols[!cols %in% names(dt)], collapse = ","), " finnes ikke"))
-  
-  for(col in cols){
-    dt[dt[[col]] == "", (col) := NA]
-    dt[, names(.SD) := zoo::na.locf(.SD, na.rm = FALSE), .SDcols = col]
-  }
-  khtools::duckdb_write_and_replace_table_from_R(con = con, tablename = tablename, data = dt)
-}
-
-#' @title do_aggregate_if_grunnkrets
-#' @description
-#' If original data is provided on grunnkrets level, aggregate
-#' Potentially deprecated, not needed if parameter INNLESING::GRUNNKRETS
-#' is not active.
-#' @noRd
-do_aggregate_if_grunnkrets <- function(dt, filedescription, parameters){
-  if(is_empty(filedescription$GRUNNKRETS) || filedescription$GRUNNKRETS != 1) return(invisible(NULL))
-  khtools::msg("\n* Aggregerer fra grunnkrets...")
-  colorder <- names(dt)
-  aggregate <- collapse::join(dt, parameters$GkBHarm, how = "l", on = c("GEO" = "GK"), verbose = 0)
-  aggregate[is.na(Bydel2004), Bydel2004 := paste(substr(GEO, 1, 4), "00", sep = "")]
-  aggregate[, let(GEO = Bydel2004, Bydel2004 = NULL, FRA = NULL, TIL = NULL)]
-  valcols <- names(aggregate)[grepl("^VAL\\d$", names(aggregate))]
-  tabcols <- names(aggregate)[!names(dt) %in% valcols]
-  aggregate[, names(.SD) := lapply(.SD, as.numeric), .SDcols = valcols]
-  g = collapse::GRP(dt, tabcols)
-  aggregate <- collapse::add_vars(g[["groups"]], collapse::fsum(collapse::get_vars(aggregate, valcols), g = g))
-  dt[, names(dt):= NULL]
-  dt[, names(aggregate) := aggregate]
-  convert_all_columns_to_character()
-  data.table::setcolorder(dt, colorder)
-}

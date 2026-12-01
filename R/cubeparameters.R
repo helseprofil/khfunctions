@@ -2,7 +2,7 @@
 #' @description
 #' Helper function for `LagKUBE()`. 
 #' The function reads tables from ACCESS to get information on which files are used and how they need to be handled. 
-#' @param args arguments passed to LagKUBE
+#' @param user_args Navngitt liste med argumenter fra `LagKUBE()`.
 #' @return A list of relevant parameters
 get_cubeparameters <- function(user_args = list()) {
   parameters <- get_global_parameters()
@@ -125,6 +125,8 @@ get_stnp_information <- function(parameters){
 #' @noRd
 #' @param parameters parameters list, to access TNP and STNP with information on which files are needed
 get_filenames <- function(parameters){
+  isSTNPtellerfil <- NULL
+  
   files <- list()
   isteller <- is_not_empty(parameters$TNPinformation$TELLERFIL)
   if(!isteller) stop("Feltet ACCESS::TNP_PROD::TELLERFIL er ikke satt!")
@@ -198,6 +200,8 @@ get_filegroup_information <- function(parameters){
 #' @keywords internal
 #' @noRd
 replace_filename_if_filefilters <- function(filename, filefilters){
+  FILVERSJON <- NULL
+  
   if(is.null(filefilters)) return(filename)
   filefilter <- filefilters[FILVERSJON == filename]
   if(nrow(filefilter) > 1) stop("> 1 rad i FILFILTRE funnet for FILVERSJON = ", filename)
@@ -225,7 +229,7 @@ get_filedesign <- function(parameters){
   files <- unique(parameters$files)
   con <- parameters$duck
   isfiles <- all(files %in% khtools::duckdb_get_tables(con = con))
-  if(!isfiles) stop("Alle nødvendige filer er ikke lastet inn")
+  if(!isfiles) stop("Alle n\u00f8dvendige filer er ikke lastet inn")
   filedesign <- list()
   for(file in files){
     filedesign[[file]] <- find_filedesign(filename = file, parameters = parameters)
@@ -248,7 +252,7 @@ set_predictionfilter <- function(parameters) {
   maxaar <- DBI::dbGetQuery(parameters$duck, paste0("SELECT MAX(AARh) AS maks_aar FROM ", tellerfile))$maks_aar
                    
   movav <- ifelse(is_not_empty(parameters$CUBEinformation$MOVAV), parameters$CUBEinformation$MOVAV, 1) 
-  if(is_empty(refverdi)) stop("Kolonnen KUBER::REFVERDI er tom, denne må settes!")
+  if(is_empty(refverdi)) stop("Kolonnen KUBER::REFVERDI er tom, denne m\u00e5 settes!")
   
   out <- list(Design = list())
   delkolN <- parameters$DefDesign$DelKolN
@@ -307,6 +311,7 @@ update_cubedesign_after_moving_average <- function(parameters){
 #' @keywords internal
 #' @noRd
 get_geo_recoding <- function(parameters){
+  GEO_omk <- NULL
   KnrHarm <- data.table::setDT(DBI::dbGetQuery(parameters$dbh, "SELECT * from KnrHarm"), key = c("GEO"))
   KnrHarmS <- data.table::copy(KnrHarm)[, let(GEO = paste0(GEO, "00"), GEO_omk = paste0(GEO_omk, "00"))]
   out <- data.table::rbindlist(list(KnrHarm, KnrHarmS))[, .SD, .SDcols = c("GEO", "GEO_omk")]
@@ -322,6 +327,7 @@ get_geo_recoding <- function(parameters){
 #' @keywords internal
 #' @noRd
 SettKodeBokGlob <- function(parameters) {
+  ORGKODE <- NULL
   OmkodD <- data.table::setDT(DBI::dbGetQuery(parameters$dbh, "SELECT * FROM KH_OMKOD
                                               UNION SELECT ID, DEL, KODE as NYKODE, KODE as ORGKODE, 0 as PRI_OMKOD, 1 AS OBLIG FROM KH_KODER"))
   OmkodD <- OmkodD[DEL != "S"]
@@ -358,8 +364,8 @@ get_censor_type <- function(parameters){
   stataVar <- c("Stata_PRIKK_T", "Stata_PRIKK_N", "Stata_STATTOL_T")
   RprikkVar <- c("PRIKK_T", "PRIKK_N", "STATTOL_T")
   spc <- data.table::as.data.table(parameters$CUBEinformation)[, .SD, .SDcols = c(stataVar, RprikkVar)]
-  r <- sum(sapply(spc[, ..RprikkVar], get_col), na.rm = TRUE)
-  s <- sum(sapply(spc[, ..stataVar], get_col), na.rm = TRUE)
+  r <- sum(sapply(spc[, .SD, .SDcols = RprikkVar], get_col), na.rm = TRUE)
+  s <- sum(sapply(spc[, .SD, .SDcols = stataVar], get_col), na.rm = TRUE)
   if(r > 0 & s > 0) stop("You can't prikk for both R and Stata way. Choose either one in ACCESS::KUBER!")
   if(r > 0) return("R")
   if(s > 0) return("STATA")

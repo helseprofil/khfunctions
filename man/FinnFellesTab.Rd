@@ -7,7 +7,11 @@
 FinnFellesTab(DF1, DF2, parameters)
 }
 \arguments{
-\item{parameters}{global parameters}
+\item{DF1}{Første fildesign.}
+
+\item{DF2}{Andre fildesign.}
+
+\item{parameters}{Globale kubeparametre.}
 }
 \description{
 FinnFellesTab (kb)
