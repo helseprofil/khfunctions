@@ -1,22 +1,26 @@
+.khfunction_config_branch <- "main"
+.khfunction_package_branch <- "master"
+
 .onLoad <- function(libname, pkgname) {
   khtools::config_load_package_options(
     package = "khfunctions",
-    dynamic_options = list(
-      "khfunctions.snutter" = get_snutt_list
-    )
+    dynamic_options = list("khfunctions.snutter" = get_snutt_list),
+    config_branch = .khfunction_config_branch
   )
   
   invisible(NULL)
 }
 
 .onAttach <- function(libname, pkgname){
-  khtools:::check_package_update(package = "khfunctions", branch = "master")
+  khtools::config_check_package_update(package = "khfunctions", 
+                                       package_branch = .khfunction_package_branch)
   packageStartupMessage("khfunctions version: ", utils::packageDescription("khfunctions")[["Version"]])
   check_connection_folders()
   
   options_are_default <- tryCatch(
-    khtools:::package_options_are_default(package = "khfunctions",
-                                          dynamic_options = list("khfunctions.snutter" = get_snutt_list)),
+    khtools::config_package_options_are_default(package = "khfunctions",
+                                                dynamic_options = list("khfunctions.snutter" = get_snutt_list),
+                                                config_branch = .khfunction_config_branch),
     error = function(e) {
       packageStartupMessage(
         "Kunne ikke kontrollere khfunctions-options mot gjeldende defaults: ", 
@@ -35,9 +39,10 @@
       )
       
       if(identical(choice, 1L)) {
-        khtools:::load_package_options(package = "khfunctions",
-                                       dynamic_options = list("khfunctions.snutter" = get_snutt_list),
-                                       overwrite = TRUE)
+        khtools::config_load_package_options(package = "khfunctions",
+                                             dynamic_options = list("khfunctions.snutter" = get_snutt_list),
+                                             config_branch = .khfunction_config_branch,
+                                             overwrite = TRUE)
         packageStartupMessage("Options for khfunctions er reset til gjeldende defaults.")
       }
     }
