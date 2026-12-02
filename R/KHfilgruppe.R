@@ -84,7 +84,7 @@ initiate_cleanlog <- function(parameters){
   con <- parameters$duck
   if(!"FILGRUPPE" %in% khtools::duckdb_get_tables(con = con)) stop("FILGRUPPE finnes ikke i duckdb, kan ikke initiere cleanlog")
   codebooklog <- khtools::duckdb_fetch_table(con, "codebooklog")
-  koblids <- as.character(DBI::dbGetQuery(parameters$duck, "SELECT DISTINCT KOBLID FROM FILGRUPPE;"))
+  koblids <- as.character(DBI::dbGetQuery(parameters$duck, "SELECT DISTINCT KOBLID FROM FILGRUPPE;")[[1]])
   log <- parameters$read_parameters[KOBLID %in% koblids, .SD, .SDcols = c("KOBLID", "DELID")][, KOBLID := as.character(KOBLID)]
   n_rows <- data.table::setDT(DBI::dbGetQuery(parameters$duck, "SELECT KOBLID, COUNT(*) AS n_rows FROM FILGRUPPE GROUP BY KOBLID;"))
   log <- collapse::join(log, n_rows, on = "KOBLID", verbose = 0)
