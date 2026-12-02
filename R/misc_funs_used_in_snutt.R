@@ -64,8 +64,7 @@ ungdata_reshape_questions <- function(data, questions, fd = NULL){
                            value.name = fd[["TAB1"]], 
                            measure.vars = cols, 
                            variable.factor = FALSE)
-  data[is.na(data[[fd[["TAB1"]]]])]
-  return(data)
+  data[!is.na(data[[fd[["TAB1"]]]])]
 }
 
 #' @title ungdata_set_startaar_tab3
