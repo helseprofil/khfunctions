@@ -1,13 +1,18 @@
-# khfunctions 2.1.0
+# khfunctions 2.1.0 (2026-12-08)
 
-- Implementere ny versjon av khtools for pakke-config
-- Implementere ny arkitektur for filstier og kolonnelister fra config-arkitektur
+## Ny eller endret funksjonalitet
+
+- Pakken krever nå `khtools 1.1.0`
+  - Implementere ny versjon av khtools for pakke-config
+  - Implementere ny arkitektur for filstier og kolonnelister fra config-arkitektur
 - Lagt til lokal cachet snuttliste, for tilfeller det githubkall ved oppstart feiler
 - Rettet ikke-kritisk feil i `do_collect_naboprikk` hvor `naboprikket` alltid ble opprettet på nytt selv om den fantes. 
 - Rettet feil i `filter_invalid_geo_alder_kjonn` som ikke sjekket etter ukjent alder, bare invalid alder.
 
 ## Andre endringer
+
 - Fikset dokumentasjon og bindinger til globale variabler. Pakken passerer nå alle tester i `devtools::check()`
+- Satt opp releasetest-batteri som skal kjøres og godkjennes for hver nye release
 
 # khfunctions 2.0.10
 

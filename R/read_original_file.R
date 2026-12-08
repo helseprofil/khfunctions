@@ -14,7 +14,7 @@ read_original_file <- function(filedescription, parameters){
   original_filepath <- filedescription$filepath
   if(!file.exists(original_filepath)) stop("Finner ikke fil: ", original_filepath)
   
-  # Forsøk å kopiere lokalt for raskere lesing dersom localread = TRUE
+  # Kopiere lokalt for raskere lesing dersom localread = TRUE
   # Overstyres for ungdatafiler dersom @ungdata er satt i INNLESARG::pqcols
   localread <- isTRUE(parameters$localread)
   if (localread && !is.null(read_arg_list$pqcols)) {
@@ -109,7 +109,7 @@ do_read_org_parquet <- function(filedescription, read_arg_list, con, outtable){
                                            khtools::sql_quote_S(con, path)))
     available_cols <- schema[["column_name"]]
     if (anyDuplicated(tolower(available_cols))) {
-      stop("Parquet-filen inneholder kolonnenavn som bare skiller seg i store/små bokstaver.", call. = FALSE)
+      stop("Parquet-filen inneholder kolonnenavn som bare skiller seg i store/sm\u00e5 bokstaver.", call. = FALSE)
     }
     # Utvid referansen til felles Ungdata-kolonner
     use_ungdatakols <- "@ungdata" %in% pqcols
@@ -129,7 +129,7 @@ do_read_org_parquet <- function(filedescription, read_arg_list, con, outtable){
     missing_cols <- explicit_cols[!tolower(explicit_cols) %in% tolower(available_cols)]
     
     if(length(missing_cols)) {
-      warning("Følgende INNLESARG-pqcols finnes ikke i originalfilen: ",
+      warning("F\u00f8lgende INNLESARG-pqcols finnes ikke i originalfilen: ",
               paste(missing_cols, collapse = ", "), call. = FALSE)
     }
     
@@ -332,7 +332,7 @@ repair_colnames <- function(dt){
 # TO BE DELETED ----
 #' @noRd
 #' @description
-#' sannsynligvis overflødig
+#' trengs sannsynligvis ikke
 handle_multihead <- function(file, args, filedescription){
   # Bruk av flernivaa header. Ikke saerlig elegant syntaks, men prinsippet er rett fram
   # Disse pastes (evt) sammen til en header. Etter reshape splittes kolonneraden (som naa har blitt en kolonne)
