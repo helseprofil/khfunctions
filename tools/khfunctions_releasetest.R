@@ -45,6 +45,8 @@ testtabeller <- list(
     FRUKT_GRONT_UNGDATA = "FRUKT_GRONT_UNGDATA.parquet",
     ENERGIDRIKK_UNGDATA = "ENERGIDRIKK_UNGDATA.parquet",
     VENNER_UTEINNE_UNGDATA = "VENNER_UTEINNE_UNGDATA.parquet",
+    BEF_GKny = "BEF_GKny.parquet",
+    SYSVAK = "SYSVAK.parquet"
   ),
   
   kube = list(
@@ -56,12 +58,17 @@ testtabeller <- list(
     ENERGIDRIKK_UNGDATA_VGO = "ENERGIDRIKK_UNGDATA_VGO_2026-11-24-11-06.parquet",
     FRUKT_GRONT_UNGDATA_VGO = "FRUKT_GRONT_UNGDATA_VGO_2026-11-24-11-05.parquet",
     REGELBRUDD_UNGDATA = "REGELBRUDD_UNGDATA_2026-11-24-10-46.parquet",
-    DAAR_1 = "DAAR_1_2026-11-19-14-57.parquet",
+    VENNER_UTEINNE_UNGDATA = "VENNER_UTEINNE_UNGDATA_2026-11-24-09-26.parquet",
     SOSIALHJELP_1 = "SOSIALHJELP_1_2026-11-16-12-54.parquet",
     ALKOHOL_UNGDATA = "ALKOHOL_UNGDATA_2026-11-23-12-36.parquet",
     FRUKT_GRONT_UNGDATA = "FRUKT_GRONT_UNGDATA_2026-11-17-14-47.parquet",
-    VENNER_UTEINNE_UNGDATA = "VENNER_UTEINNE_UNGDATA_2026-11-24-09-26.parquet",
-    KREFT_10 = "KREFT_10_2026-11-23-14-08.parquet"
+    DAAR_1 = "DAAR_1_2026-12-01-12-45.parquet",
+    KREFT_10 = "KREFT_10_2026-11-23-14-08.parquet",
+    DAAR_trafikkulykker_5 = "DAAR_trafikkulykker_5_2026-12-01-14-44.parquet",
+    DAAR_selvmord_5 = "DAAR_selvmord_5_2026-12-01-14-40.parquet",
+    ENPERSON = "ENPERSON_2026-11-27-11-46.parquet",
+    BEFOLK_GK = "BEFOLK_GK_2026-12-08-09-14.parquet"
+    SYSVAK_1 = "SYSVAK_1_2026-09-16-15-17.parquet"
   )
 )
 
@@ -74,7 +81,6 @@ resultater <- data.table::data.table(
 )
 
 # Kjør tester ----------------------------------------------------------------
-
 for(type in names(testtabeller)) {
   
   cases <- testtabeller[[type]]
@@ -177,7 +183,7 @@ for(type in names(testtabeller)) {
         identisk <- isTRUE(sammenligning)
         
         if (!identisk) {
-          forskjell <- paste(sammenligning, collapse = "\n")
+          forskjell <- paste(sammenligning, collapse = ", ")
         }
         
       },
@@ -203,7 +209,8 @@ for(type in names(testtabeller)) {
           forskjell = forskjell
         )
       ),
-      use.names = TRUE
+      use.names = TRUE,
+      fill = TRUE
     )
     
     if (identisk) {
