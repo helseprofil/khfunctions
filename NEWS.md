@@ -5,6 +5,8 @@
 - Pakken krever nå `khtools 1.1.0`
   - Implementere ny versjon av khtools for pakke-config
   - Implementere ny arkitektur for filstier og kolonnelister fra config-arkitektur
+  - Filgruppe- og kubeproduksjonen benytter nå felles konfigurasjon for arbeidsdatabaser gjennom khtools.
+  - Tilkobling til KHELSA benytter nå den felles khtools::connect_access() med eksplisitt filsti.
 - Lagt til lokal cachet snuttliste, for tilfeller det githubkall ved oppstart feiler
 - Rettet ikke-kritisk feil i `do_collect_naboprikk` hvor `naboprikket` alltid ble opprettet på nytt selv om den fantes. 
 - Rettet feil i `filter_invalid_geo_alder_kjonn` som ikke sjekket etter ukjent alder, bare invalid alder.
@@ -13,6 +15,7 @@
 
 - Fikset dokumentasjon og bindinger til globale variabler. Pakken passerer nå alle tester i `devtools::check()`
 - Satt opp releasetest-batteri som skal kjøres og godkjennes for hver nye release
+- Releasetest gjennomført og godkjent for alle oppsatte filgrupper og kuber med khtools 1.1.0
 
 # khfunctions 2.0.10
 
