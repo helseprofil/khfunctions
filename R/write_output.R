@@ -8,9 +8,8 @@
 write_filegroup_output <- function(parameters){
   if(!parameters$write) return(invisible(NULL))
   khtools::msg("\n\n* SAVING OUTPUT FILES:\n")
-  root <- file.path(getOption("khtools.root"), getOption("khfunctions.fgdir"))
-  parquet <- file.path(root, getOption("khfunctions.fg.ny"), paste0(parameters$name, ".parquet"))
-  datert <- file.path(root, getOption("khfunctions.fg.dat"), paste0(parameters$name, "_", parameters$batchdate, ".parquet"))
+  parquet <- file.path(getOption("kh.paths")$filgruppe$ny, paste0(parameters$name, ".parquet"))
+  datert <- file.path(getOption("kh.paths")$filgruppe$dat, paste0(parameters$name, "_", parameters$batchdate, ".parquet"))
   con <- parameters$duck
   if(grepl("BEF_GKny", parameters$name, ignore.case = T)){
     add_lks_filter(con = con)
@@ -26,8 +25,8 @@ write_filegroup_output <- function(parameters){
 #' @noRd
 write_codebooklog <- function(parameters){
   if(!parameters$write) return(invisible(NULL))
-  khtools::msg("\n* Skriver kodebok-logg til", getOption("khfunctions.fgdir"), getOption("khfunctions.fg.kblogg"))
-  path <- file.path(getOption("khtools.root"), getOption("khfunctions.fgdir"), getOption("khfunctions.fg.kblogg"))
+  khtools::msg("\n* Skriver kodebok-logg til", getOption("kh.paths")$filgruppe$kblogg)
+  path <- getOption("kh.paths")$filgruppe$kblogg
   name <- paste0("KBLOGG_", parameters$name, "_", parameters$batchdate, ".csv")
   move_old_files_to_archive(path = path, parameters = parameters)
   log <- khtools::duckdb_fetch_table(parameters$duck, "codebooklog")
@@ -39,8 +38,8 @@ write_codebooklog <- function(parameters){
 #' @noRd
 write_cleanlog <- function(log, parameters){
   if(!parameters$write) return(invisible(NULL))
-  khtools::msg("\n* Skriver filgruppesjekk til", getOption("khfunctions.fgdir"), getOption("khfunctions.fg.sjekk"))
-  path <- file.path(getOption("khtools.root"), getOption("khfunctions.fgdir"), getOption("khfunctions.fg.sjekk"))
+  khtools::msg("\n* Skriver filgruppesjekk til", getOption("kh.paths")$filgruppe$sjekk)
+  path <- getOption("kh.paths")$filgruppe$sjekk
   name <- paste0("FGSJEKK_", parameters$name, "_", parameters$batchdate, ".csv")
   move_old_files_to_archive(path = path, parameters = parameters)
   data.table::fwrite(log, file = file.path(path, name), sep = ";", bom = T)
@@ -75,7 +74,7 @@ add_lks_filter <- function(con) {
 sort_bef_gkny_duckdb <- function(con){
   khtools::msg("\n Sorterer befolkningsfilgruppe")
   
-  dims <- khfunctions:::identify_nonvalues(khtools::duckdb_get_columns(con, "FILGRUPPE"))
+  dims <- identify_nonvalues(khtools::duckdb_get_columns(con, "FILGRUPPE"))
   sort <- c("lks", "AARl", "ALDERl", "GEO", "KJONN", "UTDANN", "INNVKAT", "LANDBAK")
   sortdims <- union(sort, dims)
   sortdims_sql <- paste(sortdims, collapse = ", ")
@@ -97,7 +96,7 @@ generate_allvis_base <- function(parameters){
   con <- parameters$duck
   cols <- DBI::dbListFields(con, "KUBE")
   cols <- cols[!grepl("\\.(f|a|n|fn[0-9]+)$|^naboprikketIomg\\d+$|^spv_tmp$", cols) | cols == "RATE.n"]
-  qcvals <- intersect(getOption("khfunctions.qcvals"), cols)
+  qcvals <- intersect(getOption("kh.qcvals"), cols)
   
   qcols <- as.character(khtools::sql_quote_I(con, cols))
   select_expr <- c(qcols)
@@ -141,8 +140,8 @@ generate_allvis_export_table <- function(parameters){
 generate_qc_table <- function(parameters){
   
   con <- parameters$duck
-  qcvals <- intersect(getOption("khfunctions.qcvals"), DBI::dbListFields(con, "ALLVIS_base"))
-  prikkvals <- intersect(getOption("khtools.prikkeinfo"), DBI::dbListFields(con, "ALLVIS_base"))
+  qcvals <- intersect(getOption("kh.qcvals"), DBI::dbListFields(con, "ALLVIS_base"))
+  prikkvals <- intersect(getOption("kh.prikkeinfo"), DBI::dbListFields(con, "ALLVIS_base"))
   
   cols <- unique(c(
     parameters$outdimensions,
@@ -165,13 +164,12 @@ generate_qc_table <- function(parameters){
 #' @noRd
 write_cube_output <- function(parameters){
   if(!parameters$write) return(invisible(NULL))
-  basepath <- file.path(getOption("khtools.root"), getOption("khfunctions.kubedir"))
   name <- parameters$name
-  datert_parquet_full <- file.path(basepath, getOption("khfunctions.kube.dat"), "R", paste0(name, "_", parameters$batchdate, ".parquet"))
-  allvis_csv <- file.path(basepath, getOption("khfunctions.kube.dat"), "csv", paste0(name, "_", parameters$batchdate, ".csv"))
-  allvis_parquet <- file.path(basepath, getOption("khfunctions.kube.dat"), "parquet", paste0(name, "_", parameters$batchdate, ".parquet"))
-  qc_parquet <- file.path(basepath, getOption("khfunctions.kube.qc"), paste0("QC_", name, "_", parameters$batchdate, ".parquet"))
-  qc_csv <- file.path(basepath, getOption("khfunctions.kube.qc"), paste0("QC_", name, "_", parameters$batchdate, ".csv"))
+  datert_parquet_full <- file.path(getOption("kh.paths")$kube$statbank$dat$full, paste0(name, "_", parameters$batchdate, ".parquet"))
+  allvis_csv <- file.path(getOption("kh.paths")$kube$statbank$dat$csv, paste0(name, "_", parameters$batchdate, ".csv"))
+  allvis_parquet <- file.path(getOption("kh.paths")$kube$statbank$dat$parquet, paste0(name, "_", parameters$batchdate, ".parquet"))
+  qc_parquet <- file.path(getOption("kh.paths")$kube$statbank$qc, paste0("QC_", name, "_", parameters$batchdate, ".parquet"))
+  qc_csv <- file.path(getOption("kh.paths")$kube$statbank$qc, paste0("QC_", name, "_", parameters$batchdate, ".csv"))
   
   con <- parameters$duck
   # Skriv KUBE
@@ -235,9 +233,12 @@ generate_allvis_select <- function(parameters){
 #' @param duck TRUE/FALSE, is data to be written located in duckdb
 #' @param tablename name of table in duckdb to be stored
 #' @examples
-#' # LagKUBE("KUBENAVN", dumps = list(PRIKKpre = "STATA", PRIKKpost = c("CSV", "STATA", "R"))
-#' # LagFilgruppe("FILGRUPPENAVN", dumps = list(RSYNT1pre = "STATA", KODEBOKpost = c("CSV", "STATA", "R") )
-#' # LagFilgruppe("FILGRUPPENAVN", dumps = list(RSYNT1pre = "envir", KODEBOKpost = c("envir", "R") ))
+#' # LagKUBE("KUBENAVN", 
+#' #   dumps = list(PRIKKpre = "STATA", PRIKKpost = c("CSV", "STATA", "R")))
+#' # LagFilgruppe("FILGRUPPENAVN", 
+#' #   dumps = list(RSYNT1pre = "STATA", KODEBOKpost = c("CSV", "STATA", "R")))
+#' # LagFilgruppe("FILGRUPPENAVN", 
+#' #   dumps = list(RSYNT1pre = "envir", KODEBOKpost = c("envir", "R")))
 save_filedump_if_requested <- function(dumpname = c("RSYNT1pre", "RSYNT1post", "RESHAPEpre", "RESHAPEpost", "RSYNT2pre", "RSYNT2post",
                                                     "KODEBOKpre", "KODEBOKpost", "RSYNT_PRE_FGLAGRINGpre", "RSYNT_PRE_FGLAGRINGpost",
                                                     "MOVAVpre", "MOVAVpost", "SLUTTREDIGERpre", "SLUTTREDIGERpost", 
@@ -250,7 +251,7 @@ save_filedump_if_requested <- function(dumpname = c("RSYNT1pre", "RSYNT1post", "
   con <- parameters$duck
   
   format <- parameters$dumps[[dumpname]]
-  dumpdir <- file.path(getOption("khtools.root"), getOption("khfunctions.dumpdir"))
+  dumpdir <- getOption("kh.paths")$dumpdir
   filename <- paste0(parameters$name, "_", dumpname)
   if(!is.null(koblid)) filename <- paste0(filename, "_", koblid)
   
@@ -282,6 +283,7 @@ save_filedump_if_requested <- function(dumpname = c("RSYNT1pre", "RSYNT1post", "
 #' @keywords internal
 #' @noRd
 write_access_specs <- function(parameters){
+  FILVERSJON <- ID <- NULL
   if(!parameters$write) return(invisible(NULL))
   specs <- data.table::rbindlist(list(melt_access_spec(parameters$CUBEinformation, name = "KUBER"),
                                       melt_access_spec(parameters$TNPinformation, name = "TNP_PROD")))
@@ -301,8 +303,7 @@ write_access_specs <- function(parameters){
       specs <- data.table::rbindlist(list(specs, melt_access_spec(parameters$friskvik[ID == i], name = paste0("FRISKVIK:ID-", i))))
     }
   }
-  
-  file <- file.path(getOption("khtools.root"), getOption("khfunctions.kubedir"), getOption("khfunctions.kube.specs"), paste0("spec_", parameters$name, "_", parameters$batchdate, ".csv"))
+  file <- file.path(getOption("kh.paths")$kube$statbank$specs, paste0("spec_", parameters$name, "_", parameters$batchdate, ".csv"))
   data.table::fwrite(specs, file = file, sep = ";")
 }
 
@@ -312,7 +313,9 @@ write_access_specs <- function(parameters){
 #' @keywords internal
 #' @noRd
 melt_access_spec <- function(dscr, name = NULL){
-  if(is.null(name)){
+  Tabell <- NULL
+
+    if(is.null(name)){
     name <- deparse(substitute(dscr))
   }
   d <- data.table::as.data.table(dscr)

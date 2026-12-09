@@ -6,7 +6,7 @@
 #' @noRd
 set_implicit_null_after_merge_duckdb <- function(table, implicitnull_defs = list(), con) {
   
-  khtools::msg("\n- Håndterer implisitte nuller")
+  khtools::msg("\n- H\u00e5ndterer implisitte nuller")
   cols <- khtools::duckdb_get_columns(con, table)
   vals <- identify_values(cols)
   tbl_sql <- khtools::sql_quote_I(con, table)
@@ -22,7 +22,7 @@ set_implicit_null_after_merge_duckdb <- function(table, implicitnull_defs = list
     if(val %in% names(implicitnull_defs)) {
       VALmiss <- implicitnull_defs[[val]]$miss
       if(grepl("\\D", VALmiss) && !VALmiss %in% c("..", ".", ":")){
-        stop(val, " har ugyldig VALmiss, må være '..', '.',':' eller numerisk") 
+        stop(val, " har ugyldig VALmiss, m\u00e5 v\u00e6re '..', '.',':' eller numerisk") 
       }
       
       missval <- ifelse(!grepl("\\D", VALmiss), as.numeric(VALmiss), 0)

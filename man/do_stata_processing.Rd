@@ -7,13 +7,11 @@
 do_stata_processing(dt, script, parameters)
 }
 \arguments{
+\item{dt}{data to be processed}
+
 \item{script}{stata script}
 
-\item{TABLE}{data to be processed}
-
-\item{batchdate}{used to generate file names}
-
-\item{stata_exe}{path to STATA program}
+\item{parameters}{globale parametre}
 }
 \description{
 Fix column names not allowed in STATA.

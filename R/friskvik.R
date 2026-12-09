@@ -4,6 +4,7 @@
 #' @param parameters global parameters
 #' @noRd
 generate_and_export_all_friskvik_indicators <- function(parameters) {
+  ID <- NULL
   if(!parameters$write) return(invisible(NULL))
   indikatorer <- parameters$friskvik[, .SD, .SDcols = c("INDIKATOR", "ID")]
   if (nrow(indikatorer) == 0){
@@ -24,19 +25,16 @@ generate_and_export_all_friskvik_indicators <- function(parameters) {
 #' Genererer og skriver hver enkelt friskvikfil 
 #' @noRd
 generate_and_export_friskvik_indicator <- function(id, parameters){
+  ID <- KUBE_NAVN <- NULL
   con <- parameters$duck
   FVdscr <- parameters$friskvik[ID == id]
   if(nrow(FVdscr) != 1) stop("Fant ikke unik FRISKVIK-definisjon for ID = ", id)
   
   if(!FVdscr$MODUS %in% c("K", "F", "B")){
-    khtools::msg("\n*** ADVARSEL: modus ", FVdscr$MODUS, " støttes ikke for FRISKVIK")
+    khtools::msg("\n*** ADVARSEL: modus ", FVdscr$MODUS, " st\u00f8ttes ikke for FRISKVIK")
     return(invisible(NULL))
   }
-  FriskVDir <- switch(FVdscr$MODUS,
-                      "K" = ifelse(FVdscr$PROFILTYPE == "FHP",getOption("khfunctions.fhpK"),getOption("khfunctions.ovpK")),
-                      "B" = ifelse(FVdscr$PROFILTYPE == "FHP",getOption("khfunctions.fhpB"),getOption("khfunctions.ovpB")),
-                      "F" = ifelse(FVdscr$PROFILTYPE == "FHP",getOption("khfunctions.fhpF"),getOption("khfunctions.ovpF")))
-  
+
   # GEO-filter
   geo_filter <- switch(FVdscr$MODUS,
                        "K" = c("K", "F", "L"),
@@ -73,16 +71,15 @@ generate_and_export_friskvik_indicator <- function(id, parameters){
   
   where_sql <- paste(where, collapse = " AND ")
   
-  select_cols <- c(getOption("khtools.friskvik.tabs"), getOption("khtools.friskvik.vals"))
+  select_cols <- c(getOption("kh.friskviktabs"), getOption("kh.friskvikvals"))
   available_cols <- DBI::dbListFields(con, "ALLVIS_base")
-  missing_cols <- setdiff(select_cols, available_cols)
   
   select_expr <- vapply(select_cols,
     function(x){ 
       x_quote <- as.character(khtools::sql_quote_I(con, x))
       if(x %in% available_cols){ 
         x_quote
-      } else if(x %in% getOption("khtools.friskvik.tabs")){
+      } else if(x %in% getOption("kh.friskviktabs")){
         sprintf("CAST(NULL AS VARCHAR) AS %s", x_quote)
       } else {
         sprintf("CAST(NULL AS DOUBLE) AS %s", x_quote)
@@ -95,22 +92,26 @@ generate_and_export_friskvik_indicator <- function(id, parameters){
   if(is_not_empty(FVdscr$ALTERNATIV_MALTALL)){
     altcol <- FVdscr$ALTERNATIV_MALTALL
     select_expr <- c(
-      getOption("khtools.friskvik.tabs"),
+      getOption("kh.friskviktabs"),
       sprintf("%s AS MALTALL", altcol),
       sprintf(
         "CAST(NULL AS DOUBLE) AS %s",
-        setdiff(getOption("khtools.friskvik.vals"), "MALTALL"))
+        setdiff(getOption("kh.friskvikvals"), "MALTALL"))
     )
   }
   
   # Sette filsti
-  setPath <- file.path(getOption("khtools.root"),
-                       getOption("khfunctions.kubedir"),
-                       FriskVDir, parameters$year, "csv")
+  profile <- tolower(FVdscr$PROFILTYPE)
+  geolevel <- switch(FVdscr$MODUS,
+                     "F" = "fylke",
+                     "K" = "kommune",
+                     "B" = "bydel")
+  friskvik_path <- getOption("kh.paths")$kube$friskvik[[profile]][[geolevel]]
+  setPath <- file.path(friskvik_path, parameters$year, "csv")
   
   if(!fs::dir_exists(setPath)) fs::dir_create(setPath)
   filename <- file.path(setPath, paste0(FVdscr$INDIKATOR, "_", parameters$batchdate,".csv"))
-  msgpath <- paste0(FriskVDir, "/", parameters$year, "/csv/", basename(filename))
+  msgpath <- file.path(basename(friskvik_path), parameters$year, "csv", basename(filename))
   
   # Sjekke antall rader
   nrows_sql <- sprintf("SELECT COUNT(*) AS N FROM ALLVIS_base WHERE %s", where_sql)
@@ -154,7 +155,9 @@ generate_and_export_friskvik_indicator <- function(id, parameters){
 #' @param year friskvikår, default = getOption("khfunctions.profileyear")
 #' @export
 generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id = NULL, year = getOption("khfunctions.profileyear")){
-  if(is.null(cubename)) stop("cubename kan ikke være NULL")
+  ID <- KUBE_NAVN <- NULL
+  
+  if(is.null(cubename)) stop("cubename kan ikke v\u00e6re NULL")
   overwritewarning <- paste(
     "\n** Filer overskrives om de eksisterer",
     "\n** Bare csv-mappen endres, eksisterende godkjentmapper endres IKKE!"
@@ -165,7 +168,7 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
   on.exit({
     khtools::duckdb_shutdown(con = parameters$duck)
     }, add = TRUE)
-  khelsa <- khtools:::connect_khelsa()
+  khelsa <- khtools::connect_access(getOption("kh.paths")$database$khelsa)
   on.exit(DBI::dbDisconnect(khelsa), add = TRUE)
   
   valid_cube <- read_kubestatus(con = khelsa, year)[KUBE_NAVN == cubename]
@@ -187,7 +190,7 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
     ids <- indicators$ID
     names <- indicators$INDIKATOR
   } else if(any(!friskvik_id %in% indicators$ID)){
-    stop("Minst en av ønskede FRISKVIK-IDer (",
+    stop("Minst en av \u00f8nskede FRISKVIK-IDer (",
          paste(friskvik_id, collapse = ", "),
          ") finnes ikke i FRISKVIK-tabellen!"
       )
@@ -196,11 +199,11 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
     names <- indicators[ID %in% friskvik_id]$INDIKATOR
   }
  
-  khtools::msg("* Lager følgende friskvikfiler, FRISKVIK-ID(er):",
+  khtools::msg("* Lager f\u00f8lgende friskvikfiler, FRISKVIK-ID(er):",
                         paste0("\n- INDIKATOR: ",names, ", ID: ", ids), overwritewarning)
   
   cube_name <- sprintf("%s_%s.parquet", valid_cube$KUBE_NAVN, valid_cube$DATOTAG_KUBE)
-  kubepath <- file.path(getOption("khtools.root"), getOption("khfunctions.kubedir"), getOption("khfunctions.kube.dat"), "R", cube_name)
+  kubepath <- file.path(getOption("kh.paths")$kube$statbank$dat, "R", cube_name)
   
   if(!file.exists(kubepath)) stop("Finner ikke godkjent kube ", kubepath, "\nSjekk om datotag i kubestatus er korrekt")
   con <- parameters$duck

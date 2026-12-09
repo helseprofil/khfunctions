@@ -14,21 +14,34 @@ read_original_file <- function(filedescription, parameters){
   original_filepath <- filedescription$filepath
   if(!file.exists(original_filepath)) stop("Finner ikke fil: ", original_filepath)
   
-  # Forsøk å kopiere lokalt for raskere lesing dersom localread = TRUE
-  if(isTRUE(parameters$localread)){
+  # Kopiere lokalt for raskere lesing dersom localread = TRUE
+  # Overstyres for ungdatafiler dersom @ungdata er satt i INNLESARG::pqcols
+  localread <- isTRUE(parameters$localread)
+  if (localread && !is.null(read_arg_list$pqcols)) {
+    pqcols <- trimws(strsplit(read_arg_list$pqcols, "|", fixed = TRUE)[[1L]])
+    if ("@ungdata" %in% pqcols) localread <- FALSE
+  }
+  
+  if(localread){
+    khtools::msg("- Fors\u00f8ker \u00e5 bruke lokal kopi av kildefilen (raskest)")
     tmp_filepath <- tempfile(fileext = paste0(".", tools::file_ext(original_filepath)))
     on.exit(unlink(tmp_filepath, force = TRUE), add = TRUE)
     copied <- isTRUE(suppressWarnings(file.copy(from = original_filepath, to = tmp_filepath, overwrite = TRUE)))
-    if(copied){
-      filedescription$filepath <- tmp_filepath
-      khtools::msg("- Leser fra lokal tempfil (raskest)")
-    } else {
+    if(!copied){
       khtools::msg("- Kunne ikke kopiere til lokal tempfil, leser fra nettverksdisk")
+    } else {
+      md5 <- tools::md5sum(c(original_filepath, tmp_filepath))
+      copyidentical <- !anyNA(md5) && identical(unname(md5[[1L]]), unname(md5[[2L]]))
+      if(!copyidentical){
+        khtools::msg("- Lokal kopi av originalfilen er ikke identisk med kildefilen, leser fra nettverksdisk")
+      } else {
+        filedescription$filepath <- tmp_filepath
+      }
     }
   }
   
   switch(toupper(filedescription$FORMAT),
-         "PARQUET" = do_read_org_parquet(filedescription = filedescription, con = con, outtable = outtable),
+         "PARQUET" = do_read_org_parquet(filedescription = filedescription, read_arg_list = read_arg_list, con = con, outtable = outtable),
          "XLS" = do_read_org_excel(filedescription = filedescription, read_arg_list = read_arg_list, con = con, outtable = outtable),
          "XLSX" = do_read_org_excel(filedescription = filedescription, read_arg_list = read_arg_list, con = con, outtable = outtable),
          "CSV" = do_read_org_csv(filedescription = filedescription, read_arg_list = read_arg_list, con = con, outtable = outtable),
@@ -76,10 +89,66 @@ format_innlesarg_as_list <- function(args){
 #' Reads .parquet files. As orgfiles must be read as character only, read_parquet cannot be used here.
 #' @keywords internal
 #' @noRd
-do_read_org_parquet <- function(filedescription, con, outtable){
+do_read_org_parquet <- function(filedescription, read_arg_list, con, outtable){
   path <- normalizePath(filedescription$filepath, winslash = "/")
   khtools::duckdb_drop_tables(con, outtable)
-  sql <- sprintf("SELECT * FROM read_parquet('%s')", path)
+  
+  pqcols <- read_arg_list$pqcols
+  
+  if(is.null(pqcols)) {
+    cols_sql <- "*"
+  } else {
+    pqcols <- trimws(strsplit(pqcols, "|", fixed = TRUE)[[1L]])
+    
+    if (!length(pqcols) || anyNA(pqcols) || any(!nzchar(pqcols))) {
+      stop("Ugyldig pqcols i INNLESARG.", call. = FALSE)
+    }
+    
+    # Hent faktiske kolonnenavn fra Parquet-filen
+    schema <- DBI::dbGetQuery(con, sprintf("DESCRIBE SELECT * FROM read_parquet(%s)",
+                                           khtools::sql_quote_S(con, path)))
+    available_cols <- schema[["column_name"]]
+    if (anyDuplicated(tolower(available_cols))) {
+      stop("Parquet-filen inneholder kolonnenavn som bare skiller seg i store/sm\u00e5 bokstaver.", call. = FALSE)
+    }
+    # Utvid referansen til felles Ungdata-kolonner
+    use_ungdatakols <- "@ungdata" %in% pqcols
+    explicit_cols <- setdiff(pqcols, "@ungdata")
+    default_cols <- character()
+    if(use_ungdatakols) {
+      default_cols <- getOption("khfunctions.ungdata_default")
+      if(is.null(default_cols)) {
+        stop("Option 'khfunctions.ungdata_default' mangler.", call. = FALSE)
+      }
+      # Manglende defaultkolonner ignoreres
+      # Eksisterende kolonner matches case-insensitivt
+      default_cols <- available_cols[tolower(available_cols) %in% tolower(default_cols)]
+    }
+    
+    # Eksplisitte kolonner som ikke finnes
+    missing_cols <- explicit_cols[!tolower(explicit_cols) %in% tolower(available_cols)]
+    
+    if(length(missing_cols)) {
+      warning("F\u00f8lgende INNLESARG-pqcols finnes ikke i originalfilen: ",
+              paste(missing_cols, collapse = ", "), call. = FALSE)
+    }
+    
+    # Eksisterende eksplisitte kolonner, med faktiske navn fra filen
+    explicit_cols <- available_cols[tolower(available_cols) %in% tolower(explicit_cols)]
+    
+    # Behold bare eksisterende kolonner
+    pqcols <- unique(c(default_cols, explicit_cols))
+    
+    if(!length(pqcols)) {
+      stop("Ingen av kolonnene angitt i pqcols finnes i originalfilen.", call. = FALSE)
+    }
+    
+    cols_sql <- paste(khtools::sql_quote_I(con, pqcols), collapse = ", ")
+  }
+  
+  sql <- sprintf("SELECT %s FROM read_parquet(%s)", 
+                 cols_sql, 
+                 khtools::sql_quote_S(con, path))
   tryCatch(
     khtools::duckdb_create_new_table(con, target = outtable, select_sql = sql),
     error = function(e) {
@@ -134,7 +203,7 @@ has_invalid_encoding <- function(x) {
 #' Tries to fix encoding for columns that cannot be interpreted as UTF-8
 #' @noRd
 try_fix_invalid_utf8 <- function(dt){
-  khtools::msg("\nForsøker å fikse encodingproblemer. Du bør kanskje legge til encoding=\"Latin-1\" i INNLESARG for å unngå dette i fremtiden.")
+  khtools::msg("\nFors\u00f8ker \u00e5 fikse encodingproblemer. Du b\u00f8r kanskje legge til encoding=\"Latin-1\" i INNLESARG for \u00e5 unng\u00e5 dette i fremtiden.")
   bad_cols <- names(dt)[sapply(dt, has_invalid_encoding)]
   if(length(bad_cols) == 0) return(invisible(dt))
   
@@ -150,7 +219,7 @@ try_fix_invalid_utf8 <- function(dt){
   }
   
   stop(
-    "Fant ugyldig UTF-8, men klarte ikke å reparere dataene. Du må kanskje legge til encoding=\"Latin-1\" i INNLESARG",
+    "Fant ugyldig UTF-8, men klarte ikke \u00e5 reparere dataene. Du m\u00e5 kanskje legge til encoding=\"Latin-1\" i INNLESARG",
     "Kolonner med problemer: ",
     paste(bad_cols, collapse = ", ")
   )
@@ -263,7 +332,7 @@ repair_colnames <- function(dt){
 # TO BE DELETED ----
 #' @noRd
 #' @description
-#' sannsynligvis overflødig
+#' trengs sannsynligvis ikke
 handle_multihead <- function(file, args, filedescription){
   # Bruk av flernivaa header. Ikke saerlig elegant syntaks, men prinsippet er rett fram
   # Disse pastes (evt) sammen til en header. Etter reshape splittes kolonneraden (som naa har blitt en kolonne)
@@ -286,8 +355,9 @@ handle_multihead <- function(file, args, filedescription){
 }
 
 #' LesMultiHead (kb)
-#'
+#' @param mhstr multihead string
 LesMultiHead <- function(mhstr) {
+  mh <- NULL
   # Leser parameterstreng for multihead og gjoer om til relevante variable
   # Velger aa kalle paa denne funksjonen ved behov for samme inputstreng heller enn aa porssessere strengen en gang og sende bitene rundt
   # Finn evt angitt separator (trengs bare settes dersom det er snakk om en originalt pastet rad med annen seaprator enn "|"

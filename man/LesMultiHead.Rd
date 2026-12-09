@@ -6,6 +6,9 @@
 \usage{
 LesMultiHead(mhstr)
 }
+\arguments{
+\item{mhstr}{multihead string}
+}
 \description{
 LesMultiHead (kb)
 }

@@ -16,13 +16,12 @@ LagKUBE <- function(name, write = TRUE, alarm = FALSE, year = getOption("khfunct
   on.exit(lagkube_cleanup(parameters = parameters), add = TRUE)
   check_connection_folders()
   check_if_lagkube_available()
-  khtools::header(paste0("Starter kubekjøring: ", name))
+  khtools::header(paste0("Starter kubekj\u00f8ring: ", name))
   
   # 0. Hente inn parametre
   user_args <- as.list(environment())
   parameters <- get_cubeparameters(user_args = user_args)
-  parameters[["loggpath"]] <- file.path(getOption("khtools.root"), getOption("khfunctions.kubedir"), 
-                                        getOption("khfunctions.kube.logg"), paste0(parameters$name, "_", parameters$batchdate, "_LOGG.txt"))
+  parameters[["loggpath"]] <- file.path(getOption("kh.paths")$kube$statbank$logg, paste0(parameters$name, "_", parameters$batchdate, "_LOGG.txt"))
   if(parameters$write) sink(file = parameters$loggpath, split = TRUE)
   # For dev and debug: use SetKubeParameters("NAME") and run step by step below
   
@@ -39,7 +38,7 @@ LagKUBE <- function(name, write = TRUE, alarm = FALSE, year = getOption("khfunct
 
   # 3. Aggregering til flerårige tall og oppdatere kubedesign
   parameters <- get_movav_information(parameters = parameters)
-  if(parameters$MOVAV$is_movav) khtools::header("Aggregering til flerårige tall")
+  if(parameters$MOVAV$is_movav) khtools::header("Aggregering til fler\u00e5rige tall")
   aggregate_to_periods(tablename = "KUBE", parameters = parameters, standard = FALSE)
   parameters <- update_cubedesign_after_moving_average(parameters = parameters)
 
@@ -121,7 +120,6 @@ LagKUBE <- function(name, write = TRUE, alarm = FALSE, year = getOption("khfunct
 #' @noRd
 check_if_lagkube_available <- function(){
   file <- get_lagkube_guardfile_path()
-  continue <- TRUE
   if(file.exists(file)){
     force_continue <- utils::menu(choices = c("YES", "NO"),
                                   title = paste0("It appears that another cube is already being processed on this computer. ",
@@ -129,8 +127,9 @@ check_if_lagkube_available <- function(){
                                                  "If you are not running another file, you can continue.\n\n",
                                                  "Continue?"))
     if(force_continue == 2) stop("LagKUBE() stopped due to paralell processing. Wait until the other file is done and start again")
+    fs::file_delete(file)
   }
-  if(continue) fs::file_create(file)
+  fs::file_create(file)
 }
 
 #' @keywords internal
@@ -172,6 +171,7 @@ do_clean_sink_log <- function(path){
 
 #' LagKubeDatertCsv
 #' Wrapper around LagKUBE, with default options to save output files
+#' @inheritParams LagKUBE name write alarm dumps
 #' @export
 LagKubeDatertCsv <- function(name, write = TRUE, alarm = FALSE, dumps = list()){ 
   invisible(LagKUBE(name = name, write = write, alarm = alarm, dumps = dumps))

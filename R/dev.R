@@ -1,20 +1,24 @@
 SetKubeParameters <- function(cube){
-  user_args <<- list(name = cube,
+  user_args <- list(name = cube,
                      year = getOption("khfunctions.profileyear"),
                      dumps = list(),
                      write = FALSE,
                      ramlimit = NULL,
                      qualcontrol = TRUE)
-  parameters <<- get_cubeparameters(user_args = user_args)
+  parameters <- get_cubeparameters(user_args = user_args)
+  assign("user_args", user_args, envir = .GlobalEnv)
+  assign("parameters", parameters, envir = .GlobalEnv)
 }
 
 SetFilgruppeParameters <- function(filgruppenavn){
-  user_args <<- list(name = filgruppenavn,
+  user_args <- list(name = filgruppenavn,
                      write = FALSE,
                      ramlimit = NULL, 
                      dumps = list(), 
                      qualcontrol = TRUE)
-  parameters <<- get_filegroup_parameters(user_args = user_args)
+  parameters <- get_filegroup_parameters(user_args = user_args)
+  assign("user_args", user_args, envir = .GlobalEnv)
+  assign("parameters", parameters, envir = .GlobalEnv)
 }
 
 # Sammenligne mot et fasitdatasett:
@@ -61,6 +65,8 @@ rm_fasit_extracolumn <- function(dt, comp){
 
 
 fg_get_all_read_args <- function(globs = get_global_parameters()){
+  FILNAVN <- FORMAT <- DEFAAR <- NULL
+  
   orginnleskobl <- data.table::setDT(DBI::dbGetQuery(globs$dbh, paste0("SELECT * FROM ORGINNLESkobl")))
   originalfiler <- data.table::setDT(DBI::dbGetQuery(globs$dbh, paste0("SELECT * FROM ORIGINALFILER WHERE ", gsub("VERSJON", "IBRUK", globs$validdates))))
   innlesing <- data.table::setDT(DBI::dbGetQuery(globs$dbh, paste0("SELECT * FROM INNLESING WHERE ", globs$validdates)))
@@ -70,7 +76,7 @@ fg_get_all_read_args <- function(globs = get_global_parameters()){
   out <- collapse::join(out, innlesing, how = "i", on = c("FILGRUPPE", "DELID"), overid = 2, verbose = 0)
   out <- out[, .SD, .SDcols = outcols]
   out[, let(FILNAVN = gsub("\\\\", "/", FILNAVN))]
-  out[, let(filepath = file.path(getOption("khtools.root"), FILNAVN), FORMAT = toupper(FORMAT))]
+  out[, let(filepath = file.path(getOption("kh.paths")$root, FILNAVN), FORMAT = toupper(FORMAT))]
   out[AAR == "<$y>", let(AAR = paste0("<", DEFAAR, ">"))]
   return(out)
 }

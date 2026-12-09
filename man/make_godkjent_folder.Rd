@@ -10,6 +10,13 @@ make_godkjent_folder(
   year = getOption("khfunctions.profileyear")
 )
 }
+\arguments{
+\item{profil}{FHP eller OVP}
+
+\item{geoniv}{K, F, eller B}
+
+\item{year}{profilaar}
+}
 \description{
 Generate a new folder with approved friskvik indicator files
 }

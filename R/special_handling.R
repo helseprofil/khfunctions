@@ -15,7 +15,7 @@ do_special_handling <- function(name, tablename = NULL, dt_name = NULL, code, pa
   on.exit({save_filedump_if_requested(dumpname = paste0(name, "post"), dt = NULL, parameters = parameters, koblid = koblid, duck = TRUE, tablename = tablename)}, add = TRUE)
   is_code <- is_not_empty(code)
   if(!is_code) return(invisible(NULL))
-  invisible(gc()) # Sikre at minnet er ryddet før snutt
+  invisible(gc())
   con <- parameters$duck
   
   code <- clean_rsynt_code(code = code, name = name)
@@ -23,7 +23,7 @@ do_special_handling <- function(name, tablename = NULL, dt_name = NULL, code, pa
   is_sql <- grepl("<SQL>", code)
   
   if(!khtools::duckdb_table_exists(con, tablename)){
-    stop("do_special_handling forsøker å lese fra duckdb, men tabellen finnes ikke")
+    stop("do_special_handling fors\u00f8ker \u00e5 lese fra duckdb, men tabellen finnes ikke")
   }
   
   if(is_sql){
@@ -62,7 +62,7 @@ do_special_handling <- function(name, tablename = NULL, dt_name = NULL, code, pa
     return(invisible(NULL))
   }
   
-  if(is.null(dt_name)) stop("Datasettet har ikke blitt gitt et navn før snutt")
+  if(is.null(dt_name)) stop("Datasettet har ikke blitt gitt et navn f\u00f8r snutt")
   code <- ensure_correct_url(code, name)
   khtools::msg("- Starter R-snutt:", name)
   code_env <- new.env(parent = parent.frame())
@@ -117,7 +117,7 @@ ensure_correct_url <- function(code, name){
     iscorrect <- urls[i] %in% available_scripts
     if(!iscorrect){
       caseinsensitivematch <- grep(urls[i], available_scripts, ignore.case = T, value = T)
-      if(length(caseinsensitivematch) != 1) stop("FEIL i Rsynt!\nURL til R-snutt ikke korrekt. Ingen fil ble funnet eller matchet case-insensitivt med eksisterende filer på github:\n", urls[i])
+      if(length(caseinsensitivematch) != 1) stop("FEIL i Rsynt!\nURL til R-snutt ikke korrekt. Ingen fil ble funnet eller matchet case-insensitivt med eksisterende filer p\u00e5 github:\n", urls[i])
       replacementurls[i] <- caseinsensitivematch
     } else {
       replacementurls[i] <- urls[i]
@@ -126,7 +126,7 @@ ensure_correct_url <- function(code, name){
   
   changed <- urls[which(urls != replacementurls)]
   if(length(changed) > 0){
-    warning("\nOBS!\n", name, ": Følgende urler ble matchet case-insensitivt med filer på github og bør endres i ACCESS for å matche i fremtiden:\n",
+    warning("\nOBS!\n", name, ": F\u00f8lgende urler ble matchet case-insensitivt med filer p\u00e5 github og b\u00f8r endres i ACCESS for \u00e5 matche i fremtiden:\n",
             paste(" - ", changed, collapse = "\n"), call. = F)
   }
   
@@ -144,10 +144,9 @@ ensure_correct_url <- function(code, name){
 #' Start STATA and run .do-file with the .dta, overwrites .dta file.
 #' Reads .log file to check for errors, function stops if any error occured.
 #' Read, revert column name changes, and return processed file as data.table. 
-#' @param TABLE data to be processed
+#' @param dt data to be processed
 #' @param script stata script
-#' @param batchdate used to generate file names
-#' @param stata_exe path to STATA program
+#' @param parameters globale parametre
 do_stata_processing <- function(dt, script, parameters){
   on.exit(stata_processing_cleanup(statafiles = statafiles, orgwd = orgwd), add = T)
   tmpdir <- file.path(fs::path_home(), "helseprofil", "STATAtmp")

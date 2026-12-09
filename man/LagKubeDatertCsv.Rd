@@ -7,6 +7,15 @@ Wrapper around LagKUBE, with default options to save output files}
 \usage{
 LagKubeDatertCsv(name, write = TRUE, alarm = FALSE, dumps = list())
 }
+\arguments{
+\item{name}{Name of kube, corresponding to KUBE_NAVN in ACCESS}
+
+\item{write}{should results be written to files, default = TRUE. Set to FALSE for testing (only save to global envir)}
+
+\item{alarm}{if TRUE, plays a sound when done}
+
+\item{dumps}{list of required dumps, in the format list(dumpname = "format")}
+}
 \description{
 LagKubeDatertCsv
 Wrapper around LagKUBE, with default options to save output files

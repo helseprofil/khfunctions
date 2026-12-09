@@ -9,7 +9,7 @@ get_movav_information <- function(parameters) {
   mapar <- list()
   aar <- DBI::dbGetQuery(con, "SELECT DISTINCT AARl, AARh FROM KUBE")
   mapar[["int_lengde"]] <- unique(aar$AARh - aar$AARl + 1)
-  if (length(mapar$int_lengde) > 1) stop("Inndata har ulike årsintervaller, kan ikke aggregeres!")
+  if (length(mapar$int_lengde) > 1) stop("Inndata har ulike \u00e5rsintervaller, kan ikke aggregeres!")
   mapar[["is_movav"]] <- parameters$CUBEinformation$MOVAV > 1
   mapar[["movav"]] <- parameters$CUBEinformation$MOVAV
   mapar[["snitt"]] <- parameters$fileinformation[[parameters$files$TELLER]]$ValErAarsSnitt
@@ -56,7 +56,7 @@ aggregate_to_periods <- function(tablename, parameters, standard = FALSE){
   
   if(parameters$MOVAV$is_movav){
     period <- parameters$MOVAV$movav
-    khtools::msg("* Aggregerer ", tablename, " til ", period, "-årige tall", sep = "")
+    khtools::msg("* Aggregerer ", tablename, " til ", period, "-\u00e5rige tall", sep = "")
     do_aggregate_periods(con = con, tablename = tablename, parameters = parameters)
     do_filter_periods_with_missing_original(con = con, tablename = tablename)
   } else {
@@ -71,15 +71,16 @@ aggregate_to_periods <- function(tablename, parameters, standard = FALSE){
 #' @description
 #' Aggregate from original data to moving averages
 #' 
-#' @param dt data
-#' @param parameters cube parameters
+#' @param con DuckDB-tilkobling.
+#' @param tablename Navnet på tabellen som skal aggregeres.
+#' @param parameters Kubeparametre.
 do_aggregate_periods <- function(con, tablename, parameters){
   tmp_periods <- "tmp_movav_periods"
   on.exit(khtools::duckdb_drop_tables(con = con, tables = tmp_periods), add = TRUE)
           
   period <- parameters$MOVAV$movav
   n_multi <- DBI::dbGetQuery(con, sprintf("SELECT COUNT(*) AS n FROM %s WHERE AARl <> AARh", khtools::sql_quote_I(con, tablename)))$n
-  if(n_multi > 0) stop(sprintf("Aggregering til %s-årige tall er ønsket, men originaldata inneholder allerede flerårige tall.", period))
+  if(n_multi > 0) stop(sprintf("Aggregering til %s-\u00e5rige tall er \u00f8nsket, men originaldata inneholder allerede fler\u00e5rige tall.", period))
   aarh <- DBI::dbGetQuery(con, sprintf("SELECT DISTINCT AARh FROM %s ORDER BY AARh", khtools::sql_quote_I(con, tablename)))$AARh
   allperiods <- find_periods(aarh = aarh, period = period)
   
@@ -164,7 +165,7 @@ do_aggregate_periods <- function(con, tablename, parameters){
 find_periods <- function(aarh, period){
   start_max <- min(aarh) + period - 1
   end_max <- max(aarh)
-  if(start_max > end_max) stop("Aggregering til ", period, "-årige tall feilet pga utilstrekkelig antall årganger")
+  if(start_max > end_max) stop("Aggregering til ", period, "-\u00e5rige tall feilet pga utilstrekkelig antall \u00e5rganger")
   max_aar <- as.integer(start_max:end_max)
   min_aar <- as.integer(max_aar - period + 1)
   return(data.table::data.table(AARl = min_aar, AARh = max_aar))

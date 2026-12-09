@@ -7,9 +7,11 @@
 do_aggregate_periods(con, tablename, parameters)
 }
 \arguments{
-\item{parameters}{cube parameters}
+\item{con}{DuckDB-tilkobling.}
 
-\item{dt}{data}
+\item{tablename}{Navnet på tabellen som skal aggregeres.}
+
+\item{parameters}{Kubeparametre.}
 }
 \description{
 Aggregate from original data to moving averages

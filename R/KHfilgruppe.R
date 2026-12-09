@@ -2,22 +2,22 @@
 #' @description
 #' Loops over all original files, creates a table and append to the complete file group 
 #'
-#' @param gruppe name of filegroup
+#' @param name name of filegroup
 #' @param write save output files? default = TRUE
-#' @param ramlimit max RAM allocation for duckdb. If NULL, default value is 8GB
 #' @param dumps list of intermediate files to save, used for debugging and development. 
 #' @param qualcontrol perform initial qualcontrol of data
+#' @param ramlimit max RAM allocation for duckdb. If NULL, default value is 8GB
 #' @export
 LagFilgruppe <- function(name, write = TRUE, dumps = list(), qualcontrol = TRUE, ramlimit = NULL) {
   parameters <- NULL
   on.exit(lagfilgruppe_cleanup(parameters = parameters), add = TRUE)
   check_connection_folders()
-  khtools::header(paste0("Starter filgruppekjøring: ", name))
+  khtools::header(paste0("Starter filgruppekj\u00f8ring: ", name))
   
   user_args = as.list(environment())
   parameters <- get_filegroup_parameters(user_args = user_args)
   # For dev and debug: use SetFilgruppeParameters("NAME") and run step by step below
-  if(parameters$write) sink(file = file.path(getOption("khtools.root"), getOption("khfunctions.fgdir"), getOption("khfunctions.fg.logg"), paste0(parameters$name, "_", parameters$batchdate, "_LOGG.txt")), split = TRUE)
+  if(parameters$write) sink(file = file.path(getOption("kh.paths")$filgruppe$logg, paste0(parameters$name, "_", parameters$batchdate, "_LOGG.txt")), split = TRUE)
   if(parameters$n_files == 0) stop("Ingen originalfiler funnet, filgruppe kan ikke genereres. Sjekk at staving matcher for alle relevante felter i ACCESS")
   filegroup_check_original_files_and_spec(parameters = parameters)
   
@@ -62,6 +62,8 @@ LagFilgruppe <- function(name, write = TRUE, dumps = list(), qualcontrol = TRUE,
 }
 
 lagfilgruppe_cleanup <- function(parameters){
+  org_geo_codes <- NULL
+  
   if(isTRUE(parameters$write)) sink()
   if(is.null(parameters)) return(invisible(NULL))
   if(parameters$old_locale != "nb-NO.UTF-8") Sys.setlocale("LC_ALL", parameters$old_locale)
@@ -78,16 +80,17 @@ lagfilgruppe_cleanup <- function(parameters){
 #' Initiates log for filegroup cleaning
 #' @noRd
 initiate_cleanlog <- function(parameters){
+  OMK <- NULL
   con <- parameters$duck
   if(!"FILGRUPPE" %in% khtools::duckdb_get_tables(con = con)) stop("FILGRUPPE finnes ikke i duckdb, kan ikke initiere cleanlog")
   codebooklog <- khtools::duckdb_fetch_table(con, "codebooklog")
-  koblids <- as.character(DBI::dbGetQuery(parameters$duck, "SELECT DISTINCT KOBLID FROM FILGRUPPE;"))
+  koblids <- as.character(DBI::dbGetQuery(parameters$duck, "SELECT DISTINCT KOBLID FROM FILGRUPPE;")[[1]])
   log <- parameters$read_parameters[KOBLID %in% koblids, .SD, .SDcols = c("KOBLID", "DELID")][, KOBLID := as.character(KOBLID)]
   n_rows <- data.table::setDT(DBI::dbGetQuery(parameters$duck, "SELECT KOBLID, COUNT(*) AS n_rows FROM FILGRUPPE GROUP BY KOBLID;"))
   log <- collapse::join(log, n_rows, on = "KOBLID", verbose = 0)
-  n_recoded <- codebooklog[, .(N_values_recoded = sum(as.numeric(FREQ), na.rm = T)), by = KOBLID]
+  n_recoded <- codebooklog[, list(N_values_recoded = sum(as.numeric(FREQ), na.rm = T)), by = KOBLID]
   log <- collapse::join(log, n_recoded, on = "KOBLID", verbose = 0)
-  n_deleted <- codebooklog[OMK == "-", .(N_rows_deleted = sum(as.numeric(FREQ), na.rm = T)), by = KOBLID]
+  n_deleted <- codebooklog[OMK == "-", list(N_rows_deleted = sum(as.numeric(FREQ), na.rm = T)), by = KOBLID]
   log <- collapse::join(log, n_deleted, on = "KOBLID", verbose = 0)
   data.table::setnafill(log, fill = 0, cols = names(log)[sapply(log, is.numeric)])
   return(log)

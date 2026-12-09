@@ -17,7 +17,7 @@ filegroup_check_original_files_and_spec <- function(parameters){
       khtools::msg(checks[[1]])
     }
     # sink()
-    stop("FEIL funnet i originalfiler eller innlesingsspecs. Sjekk `sessionInfo()` og se om locale = [...]NO.UTF-8. Hvis ikke, kjør `Sys.setlocale('LC_ALL', 'nb-NO.UTF-8')` og prøv igjen")
+    stop("FEIL funnet i originalfiler eller innlesingsspecs. Sjekk `sessionInfo()` og se om locale = [...]NO.UTF-8. Hvis ikke, kj\u00f8r `Sys.setlocale('LC_ALL', 'nb-NO.UTF-8')` og pr\u00f8v igjen")
   } else {
     khtools::msg("-- ALLE SJEKKER FERDIG OG OK!")
   }
@@ -29,10 +29,8 @@ check_if_files_exists_and_are_readable <- function(files){
   not_readable <- character()
   for(file in files){
     if(file.access(file, mode = 0) != 0){
-      # not_exist <- c(not_exist, sub(getOption("khtools.root"), "", file))
       not_exist <- c(not_exist, file)
     } else if(file.access(file, mode = 4) != 0){
-      # not_readable <- c(not_readable, sub(getOption("khtools.root"), "", file))
       not_readable <- c(not_readable, file)
     }
   }
@@ -41,13 +39,15 @@ check_if_files_exists_and_are_readable <- function(files){
     return(invisible(NULL))
   } 
   msg <- character()
-  info <- paste0("- !! OBS !! Du skal bare angi filbanen etter: '", getOption("khtools.root"), "/'")
-  if(length(not_exist) > 0) msg <- paste0(msg, "\n** Følgende fil(er) eksisterer ikke:\n", paste(" - ", not_exist, collapse = "\n"), info)
-  if(length(not_readable) > 0) msg <- paste0(msg,"\n** Følgende fil(er) eksisterer men kan ikke leses:\n", paste(" - ", not_readable, collapse = "\n"))
+  info <- paste0("- !! OBS !! Du skal bare angi filbanen etter: '", getOption("kh.paths")$root, "/'")
+  if(length(not_exist) > 0) msg <- paste0(msg, "\n** F\u00f8lgende fil(er) eksisterer ikke:\n", paste(" - ", not_exist, collapse = "\n"), info)
+  if(length(not_readable) > 0) msg <- paste0(msg,"\n** F\u00f8lgende fil(er) eksisterer men kan ikke leses:\n", paste(" - ", not_readable, collapse = "\n"))
   return(msg)
 }
 
 check_if_format_is_ok <- function(read_parameters){
+  FORMAT <- FILNAVN <- NULL
+  
   read_parameters[, FORMAT := toupper(FORMAT)]
   not_valid_format <- read_parameters[FORMAT %notin% c(c("CSV", "XLS", "XLSX", "SPSS", "PARQUET"))]
   mismatch_extension <- read_parameters[toupper(FORMAT) == "CSV" & !grepl(".csv$", FILNAVN) |
@@ -60,7 +60,7 @@ check_if_format_is_ok <- function(read_parameters){
   }
   
   msg <- character()
-  if(nrow(not_valid_format) > 0) msg <- paste0(msg, "- Følgende fil(er) har ugyldig FORMAT:\n", paste(" - ", not_valid_format$FILNAVN, "\n"))
-  if(nrow(mismatch_extension) > 0) msg <- paste0(msg, "- Følgende fil(er) har mismatch mellom FORMAT og filtype i filbanen\n", paste(" - ", mismatch_extension$FILNAVN, "\n"))
+  if(nrow(not_valid_format) > 0) msg <- paste0(msg, "- F\u00f8lgende fil(er) har ugyldig FORMAT:\n", paste(" - ", not_valid_format$FILNAVN, "\n"))
+  if(nrow(mismatch_extension) > 0) msg <- paste0(msg, "- F\u00f8lgende fil(er) har mismatch mellom FORMAT og filtype i filbanen\n", paste(" - ", mismatch_extension$FILNAVN, "\n"))
   return(msg)
 }

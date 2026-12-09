@@ -31,7 +31,7 @@ do_harmonize_geo_duckdb <- function(con, tablename, valdefs = list(), add_fylke 
       select_sql, table_sql)
     khtools::duckdb_replace_existing_table(con, target = tablename, select_sql = sql)
   } else {
-    khtools::msg(paste0("- Alle GEO-koder var gyldige, ingen omkoding nødvendig"))
+    khtools::msg(paste0("- Alle GEO-koder var gyldige, ingen omkoding n\u00f8dvendig"))
   }
     
   do_aggregate_file_duckdb(con = con, tablename = tablename, valdefs = valdefs)
@@ -80,18 +80,18 @@ fix_geo_special <- function(parameters){
   
   khtools::msg("\n* Spesialprikking for GEO")
   if(!is.na(bydelstart) && bydelstart > 0 && any(geonivs %in% c("B", "V"))){
-    khtools::msg("- Sletter tall for bydel og levekårssoner før ", bydelstart, " dersom de finnes", sep = "")
+    khtools::msg("- Sletter tall for bydel og levek\u00e5rssoner f\u00f8r ", bydelstart, " dersom de finnes", sep = "")
     where <- c(
       where, sprintf("(GEOniv IN ('B','V') AND AARl < %s)", bydelstart))
   }
   
   if("V" %in% geonivs){
-    khtools::msg("- Håndterer individuelle startår for levekårssoner")
+    khtools::msg("- H\u00e5ndterer individuelle start\u00e5r for levek\u00e5rssoner")
     where <- c(where, "(GEOniv = 'V' AND EXISTS (SELECT 1 FROM LKS_STARTAAR l WHERE l.GEO = KUBE.GEO AND KUBE.AARl < l.lks_startaar))")
   }
   
   if(!is.na(dk2020start) && dk2020start > 0 && "K" %in% geonivs){
-    khtools::msg("- Håndterer delingskommuner (DK2020) og Aalesund/Haram i perioden 2020-2023")
+    khtools::msg("- H\u00e5ndterer delingskommuner (DK2020) og Aalesund/Haram i perioden 2020-2023")
     where <- c(where, sprintf("(GEOniv = 'K' AND GEO IN ('5055','5056','5059','1806','1875') AND AARl < %s)", dk2020start))
     
     ystart <- if(parameters$name == "VALGDELTAKELSE") 2019L else 2020L
@@ -120,12 +120,14 @@ fix_geo_special <- function(parameters){
 #' @noRd
 do_handle_coverage_bydel_lks <- function(dt, parameters){
   if(isFALSE(parameters$CUBEinformation$GEO_DEKNING_BV)) return(invisible(NULL))
+  keep <- ukjent <- Under <- Over <- NULL
+  
   geonivs <- collapse::funique(dt[["GEOniv"]])
   if(isFALSE(any(c("B", "V") %in% geonivs))) return(invisible(NULL))
-  khtools::msg("* Skjuler tall med dårlig dekningsgrad (mye ukjent grunnkrets)")
+  khtools::msg("* Skjuler tall med d\u00e5rlig dekningsgrad (mye ukjent grunnkrets)")
   for(geoniv in c("B", "V")){
     if(!geoniv %in% geonivs) next
-    khtools::msg(sprintf("- %s-tall (relativt til kommunetallet)", ifelse(geoniv == "B", "bydels", "levekårssone")))
+    khtools::msg(sprintf("- %s-tall (relativt til kommunetallet)", ifelse(geoniv == "B", "bydels", "levek\u00e5rssone")))
     dims <- parameters$outdimensions
     flags <- c(grep("\\.f$", names(dt), value = T))
     overcat <-  collapse::funique(substr(dt[GEOniv == geoniv, GEO], 1, 4))
@@ -144,7 +146,7 @@ do_handle_coverage_bydel_lks <- function(dt, parameters){
     deletestrata[, ukjent := 1 - (Under/Over)] 
     deletestrata[is.nan(ukjent) & Over == 0 & Under == 0, ukjent := 0]
     bycols <- setdiff(bycols, "GEOniv")
-    f <- as.formula(paste(paste(bycols, collapse = " + "), "~ col"))
+    f <- stats::as.formula(paste(paste(bycols, collapse = " + "), "~ col"))
     deletestrata <- data.table::dcast(deletestrata, formula = f, value.var = "ukjent")
     deletestrata[, diff := sumTELLER - sumNEVNER]
     deletestrata <- deletestrata[sumTELLER > getOption("khfunctions.dekning_sumteller") | abs(diff) > getOption("khfunctions.dekning_diff"), .SD, .SDcols = bycols]
@@ -157,7 +159,7 @@ do_handle_coverage_bydel_lks <- function(dt, parameters){
       dt[dekningprikket == 1L & !spv_tmp %in% c(3,4), (c(flags, "spv_tmp")) := 1L] 
       khtools::msg("--", n_new, "nye rader skjules")
     } else {
-      khtools::msg("-- Ingen rader med dårlig dekning")
+      khtools::msg("-- Ingen rader med d\u00e5rlig dekning")
     }
   }
 }

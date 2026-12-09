@@ -34,7 +34,7 @@ expand.grid.dt <- function(...){
 #' @keywords internal
 #' @noRd
 set_implicit_null_after_merge <- function(dt, implicitnull_defs = list()) {
-  khtools::msg("*** Håndterer implisitte nuller")
+  khtools::msg("*** H\u00e5ndterer implisitte nuller")
   vals <- identify_values(names(dt))
   
   for (val in vals) {
@@ -45,7 +45,7 @@ set_implicit_null_after_merge <- function(dt, implicitnull_defs = list()) {
       if(VALmiss == ".") replacemissing <- list(0, 2, 1)
       if(VALmiss == ":") replacemissing <- list(0, 3, 1)
       if(!grepl("\\D", VALmiss)) replacemissing <- list(as.numeric(VALmiss), 0, 1)
-      if(length(replacemissing) == 0) stop(val, " listed in VALXnavn, but VALXmiss is not '..', '.', ':', or numeric")
+      if(length(replacemissing) == 0) stop(val, " listet i VALXnavn, men VALXmiss er ikke '..', '.', ':', eller numerisk")
     } else {
       replacemissing <- list(0, 0, 1)
     }
@@ -64,6 +64,7 @@ set_implicit_null_after_merge <- function(dt, implicitnull_defs = list()) {
 
 ## Try to handle problem with "memory exhausted (limit reached?)" the solution above
 #' expand.grid.df (ybk)
+#' @noRd
 expand.grid.df <- function(...) {
   DFs <- list(...)
   

@@ -540,6 +540,21 @@ scale_rate_and_meisskala_old <- function(dt, parameters){
   if("MEISskala" %in% names(dt)) dt[, MEISskala := MEISskala * scalevalue]
 }
 
+#' @title filter_invalid_outcodes
+#' @description remove GEO codes not listed in ACCESS:GEOkoder
+#' @param dt dataset
+#' @param parameters global parameters
+#' @keywords internal
+#' @noRd
+filter_invalid_geo_alder_kjonn <- function(dt, parameters){
+  TYP <- TIL <- NULL
+  valid_geo <- parameters[["GeoKoder"]][TYP == "O" & TIL == 9999, GEO]
+  dt <- dt[GEO %in% valid_geo]
+  if("ALDER" %in% names(dt)) dt <- dt[!ALDER %in% c(getOption("khfunctions.alder_illegal"), getOption("khfunctions.alder_ukjent"))]
+  if("KJONN" %in% names(dt)) dt <- dt[!KJONN %in% c(getOption("khfunctions.illegal"), getOption("khfunctions.ukjent"))]
+  return(dt)
+}
+
 
 #' @keywords internal
 #' @noRd
@@ -966,6 +981,60 @@ convert_all_columns_to_character <- function(dt){
 #' @noRd
 do_convert_na_to_empty <- function(dt){
   dt[, names(.SD) := lapply(.SD, function(x) data.table::fifelse(is.na(x), "", x))]
+}
+
+#' @title do_aggregate_if_grunnkrets
+#' @description
+#' If original data is provided on grunnkrets level, aggregate
+#' Potentially deprecated, not needed if parameter INNLESING::GRUNNKRETS
+#' is not active.
+#' @noRd
+do_aggregate_if_grunnkrets <- function(dt, filedescription, parameters){
+  if(is_empty(filedescription$GRUNNKRETS) || filedescription$GRUNNKRETS != 1) return(invisible(NULL))
+  khtools::msg("\n* Aggregerer fra grunnkrets...")
+  colorder <- names(dt)
+  aggregate <- collapse::join(dt, parameters$GkBHarm, how = "l", on = c("GEO" = "GK"), verbose = 0)
+  aggregate[is.na(Bydel2004), Bydel2004 := paste(substr(GEO, 1, 4), "00", sep = "")]
+  aggregate[, let(GEO = Bydel2004, Bydel2004 = NULL, FRA = NULL, TIL = NULL)]
+  valcols <- names(aggregate)[grepl("^VAL\\d$", names(aggregate))]
+  tabcols <- names(aggregate)[!names(dt) %in% valcols]
+  aggregate[, names(.SD) := lapply(.SD, as.numeric), .SDcols = valcols]
+  g = collapse::GRP(dt, tabcols)
+  aggregate <- collapse::add_vars(g[["groups"]], collapse::fsum(collapse::get_vars(aggregate, valcols), g = g))
+  dt[, names(dt):= NULL]
+  dt[, names(aggregate) := aggregate]
+  convert_all_columns_to_character()
+  data.table::setcolorder(dt, colorder)
+}
+
+#' @description
+#' Sannsynligvis aldri i bruk (bare i gamle STATBANK/INNVAND-filer), kan kanskje pensjoneres
+#' @keywords deprecate
+#' @noRd
+merge_geo_d2 <- function(dt, filedescription){
+  # Merge GEO delt i to
+  if (filbesk$GEOd2 != "-" & !is.na(filbesk$GEOd2)) {
+    DF[, filbesk$GEOd2] <- gsub("^(\\d|\\d{3})$", "0\\1", DF[, filbesk$GEOd2]) # setter på ledende 0
+    DF$GEO <- paste(DF$GEO, DF[, filbesk$GEOd2], sep = "") # limer sammen GEO og GEOd2-kolonnen
+  }
+}
+
+#' @title do_handle_fylltab
+#' @description
+#' Fills columns according to information provided in INNLESING::FYLLTAB
+#' Currently not in use, can be removed
+#' @noRd
+do_handle_fylltab <- function(filedescription, con, tablename){
+  if(is_empty(filedescription$FYLLTAB)) return(invisible(NULL))
+  dt <- khtools::duckdb_fetch_table(con = con, tablename = tablename)
+  cols <- trimws(strsplit(filedescription$FYLLTAB, ",")[[1]])
+  if(!all(cols %in% names(dt))) stop("Feil i FYLLTAB: ", paste0("Kolonner ", paste(cols[!cols %in% names(dt)], collapse = ","), " finnes ikke"))
+  
+  for(col in cols){
+    dt[dt[[col]] == "", (col) := NA]
+    dt[, names(.SD) := zoo::na.locf(.SD, na.rm = FALSE), .SDcols = col]
+  }
+  khtools::duckdb_write_and_replace_table_from_R(con = con, tablename = tablename, data = dt)
 }
 
 # moving average ----

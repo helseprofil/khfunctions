@@ -52,8 +52,8 @@ set_spvflagg <- function(parameters){
 #' @noRd
 add_censorinfo_cube <- function(con, tablename){
   allcols <- khtools::duckdb_get_columns(con, tablename)
-  if("spv_tmp" %in% allcols) stop("Prøver å legge til prikkekolonner, men disse finnes allerede")
-  censorcolumns <- khtools::sql_quote_I(con, c(getOption("khtools.prikkeinfo"), "spv_tmp"))
+  if("spv_tmp" %in% allcols) stop("Pr\u00f8ver \u00e5 legge til prikkekolonner, men disse finnes allerede")
+  censorcolumns <- khtools::sql_quote_I(con, c(getOption("kh.prikkeinfo"), "spv_tmp"))
   tbl_sql <- khtools::sql_quote_I(con, tablename)
   addcols <- sprintf("ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s INTEGER DEFAULT 0", tbl_sql, censorcolumns)
   sql_censor <- paste(addcols, collapse = ";\n")
@@ -88,12 +88,12 @@ do_censor_cube <- function(dt, parameters){
     return(dt)
   }
 
-  khtools::header("Starter personvernhåndtering (prikking)")  
+  khtools::header("Starter personvernh\u00e5ndtering (prikking)")  
   if(parameters$Censor_type == "R"){
     do_censor_primary_secondary(dt = dt, parameters = parameters)
   }
   if(parameters$Censor_type == "STATA"){
-    khtools::msg("\n** STATA-prikking er aktiv, gjør endringer i ACCESS om du ønsker R-prikking")
+    khtools::msg("\n** STATA-prikking er aktiv, gj\u00f8r endringer i ACCESS om du \u00f8nsker R-prikking")
     # Må slette verdiene for rader med spv_tmp = 9
     vals <- identify_values(names(dt))
     idx <- which(dt[["spv_tmp"]] == 9)
@@ -114,9 +114,9 @@ do_censor_cube <- function(dt, parameters){
 #' @keywords internal
 #' @noRd
 do_collect_naboprikk <- function(dt){
-  if(!"^naboprikket$" %in% names(dt)) dt[, naboprikket := 0L]
+  if(!"naboprikket" %in% names(dt)) dt[, naboprikket := 0L]
   naboprikkcols <- grep("^naboprikketIomg", names(dt), value = T)
-  if(length(naboprikkcols) > 0) dt[rowSums(dt[, ..naboprikkcols]) > 0, naboprikket := 1L]
+  if(length(naboprikkcols) > 0) dt[rowSums(dt[, .SD, .SDcols = naboprikkcols]) > 0, naboprikket := 1L]
 }
 
 #' @title do_censor_primary_secondary
@@ -133,20 +133,21 @@ do_censor_primary_secondary <- function(dt, parameters){
   alltriangles <- get_censor_triangles(parameters = parameters)
   # CHECK TRIANGLE VALUES - verdiene i et triangel må eksistere i kuben
   # Trenger ikke sjekke geotriangler som er maskinelle, men manuelt angitte triangler bør sjekkes for feil. 
-  dims <- intersect(c(getOption("khfunctions.khtabs"), parameters$tabnames), names(dt))
+  dims <- intersect(c(getOption("kh.dim.standard"), parameters$tabnames), names(dt))
   data.table::setkeyv(dt, c(dims))
   warn_if_special_triangles(alltriangles = alltriangles)
   
   do_censor_primary(dt = dt, limits = limits)
   do_censor_serie(dt = dt, limits = limits, dims = dims)
   if(length(alltriangles) > 0){
-    khtools::msg("\n** NABOPRIKKING på:", names(alltriangles))
+    khtools::msg("\n** NABOPRIKKING p\u00e5:", names(alltriangles))
     do_naboprikk(dt = dt, alltriangles = alltriangles, limits = limits, dims = dims)
   } else {
     khtools::msg("** Ingen naboprikking satt opp")
   }
   valuesF <- paste0(identify_values(names(dt)), ".f")
-  dt[spv_tmp %in% c(3,4), (valuesF) := 3] # Disse brukes Foreløpig til å sette spvflagg. Disse kan endres i postprosess-script.
+  dt[spv_tmp %in% c(3,4), (valuesF) := 3] 
+  # Disse brukes Foreløpig til å sette spvflagg. Disse kan endres i postprosess-script.
 }
 
 #' @title do_censor_primary
@@ -160,7 +161,7 @@ do_censor_primary_secondary <- function(dt, parameters){
 #' @keywords internal
 #' @noRd
 do_censor_primary <- function(dt, limits){
-  khtools::msg("** Primærprikking:")
+  khtools::msg("** Prim\u00e6rprikking:")
   if(is_not_empty(limits$TELLER)){
     khtools::msg("*** Teller og teller-nevner <=", limits$TELLER)
     idx <- which(dt[["spv_tmp"]] != 9 & 
@@ -172,7 +173,7 @@ do_censor_primary <- function(dt, limits){
     idx <- which(dt[["spv_tmp"]] != 9 & dt[["sumNEVNER"]] <= limits$NEVNER)
     data.table::set(dt, i = idx, j = c("pvern", "orgprikket", "spv_tmp"), value = list(1L, 1L, 3L))
   }
-  khtools::msg("- Antall primærprikker i filen: ", dt[orgprikket == 1L, .N])
+  khtools::msg("- Antall prim\u00e6rprikker i filen: ", dt[orgprikket == 1L, .N])
 }
 
 #' @title do_censor_serie
@@ -186,9 +187,9 @@ do_censor_primary <- function(dt, limits){
 #' @keywords internal
 #' @noRd
 do_censor_serie <- function(dt, limits, dims){
-  seriedims <- setdiff(dims, "AAR")
-  data.table::uniqueN(dt[, ..seriedims])
+  weak <- NULL
   
+  seriedims <- setdiff(dims, "AAR")
   primary_limit <- getOption("khfunctions.anon_hullandel")
   weak_limit <- getOption("khfunctions.anon_svakandel")
   helper_columns <- c("weak", "propweak", "propprimary")
@@ -209,6 +210,8 @@ do_censor_serie <- function(dt, limits, dims){
 #' @keywords internal
 #' @noRd
 do_naboprikk <- function(dt, alltriangles, limits, dims){
+  skal_naboprikkes <- rid__ <- antpvern <- sumtellerprikk <- sumnevnerprikk <- ant_available <- NULL
+  
   dt[, skal_naboprikkes := !(spv_tmp %in% c(2,9))]
   nyeprikker <- 1L
   iteration  <- 1L
@@ -255,7 +258,7 @@ do_naboprikk <- function(dt, alltriangles, limits, dims){
         # 1) Problemstrata:
         #    - antpvern og sumtellerprikk teller KUN pvern==1 (serieprikk teller ikke her)
         #    - minst to tilgjengelige kandidater (pvern==0) må finnes
-        stats <- dt[skal_naboprikkes == TRUE & in_triangle, .(
+        stats <- dt[skal_naboprikkes == TRUE & in_triangle, list(
           antpvern       = sum(pvern == 1L, na.rm = TRUE),
           sumtellerprikk = sum(sumTELLER[pvern == 1L], na.rm = TRUE),
           sumnevnerprikk = sum(sumNEVNER[pvern == 1L], na.rm = TRUE),
@@ -277,10 +280,10 @@ do_naboprikk <- function(dt, alltriangles, limits, dims){
                     rank_map_sc <- setNames(seq_along(tri_levels_sc), as.character(tri_levels_sc))
                     pri <- unname(rank_map_sc[as.character(.SD[[cd]])]) # ta ut prioritet for disse radene
                     if (all(is.na(pri))) {
-                      .(rowid = integer())
+                      list(rowid = integer())
                     } else {
                       k <- which.max(pri)
-                      .(rowid = rid__[k])
+                      list(rowid = rid__[k])
                     }
                   },
                   by = sc
@@ -306,7 +309,7 @@ do_naboprikk <- function(dt, alltriangles, limits, dims){
                           {
                             tri_levels_sc <- order_for_sc(tri, .SD)
                             rank_map_sc <- setNames(seq_along(tri_levels_sc), as.character(tri_levels_sc))
-                            .(rowid = rid__, pri = unname(rank_map_sc[as.character(.SD[[cd]])]))
+                            list(rowid = rid__, pri = unname(rank_map_sc[as.character(.SD[[cd]])]))
                           },
                           by = sc
             ]
@@ -453,7 +456,13 @@ clean_triangles <- function(list){
 #' @keywords internal
 #' @noRd
 normalize_cond <- function(s){
-  s <- gsub("==\\s*([A-Za-zÆØÅæøå_][A-Za-z0-9_ÆØÅæøå]*)", '=="\\1"', s, perl = TRUE)
+  # s <- gsub("==\\s*([A-Za-zÆØÅæøå_][A-Za-z0-9_ÆØÅæøå]*)", '=="\\1"', s, perl = TRUE)
+  s <- gsub(
+    "==\\s*([A-Za-z\u00c6\u00d8\u00c5\u00e6\u00f8\u00e5_][A-Za-z0-9_\u00c6\u00d8\u00c5\u00e6\u00f8\u00e5]*)",
+    '=="\\1"',
+    s,
+    perl = TRUE
+  )
   s
 }
 
@@ -488,7 +497,7 @@ warn_if_special_triangles <- function(alltriangles) {
   if (length(special_dims) > 0L) {
     khtools::msg("*** Spesialstrata oppdaget for dimensjonene: ",
         paste(special_dims, collapse = ", "),
-        "\n- Dette kan øke kjøretiden for naboprikking pga betingede trekanter.\n")
+        "\n- Dette kan \u00f8ke kj\u00f8retiden for naboprikking pga betingede trekanter.\n")
   } 
 }
 
@@ -506,7 +515,7 @@ warn_if_special_triangles <- function(alltriangles) {
 #' @keywords internal
 #' @noRd
 do_censor_kube_stata <- function(dt, parameters){
-  sfile <- file.path(getOption("khtools.root"), getOption("khfunctions.stataprikkfile"))
+  sfile <- file.path(getOption("kh.paths")$snuttdir, getOption("khfunctions.stataprikking"))
   script <- paste0('include "', sfile, '"')
   dt <- do_stata_processing(dt = dt, script = script, parameters = parameters)
   return(dt)
@@ -526,6 +535,7 @@ get_geonaboprikk_triangles <- function(){
 #' @keywords internal
 #' @noRd
 save_kubespec_csv <- function(spec, dims = NULL){
+  DIMS <- NULL
   rootDir <- file.path(fs::path_home(), "helseprofil")
   if (!fs::dir_exists(rootDir))
     fs::dir_create(rootDir)
@@ -546,6 +556,6 @@ save_kubespec_csv <- function(spec, dims = NULL){
 #' @keywords internal
 #' @noRd
 find_dims_for_stataprikk <- function(dt, parameters){
-  alldims <- c(getOption("khfunctions.khtabs"), parameters$tabnames)
+  alldims <- c(getOption("kh.dim.standard"), parameters$tabnames)
   alldims[alldims %in% names(dt)]
 }

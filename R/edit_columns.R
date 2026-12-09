@@ -135,7 +135,7 @@ rename_tab_columns <- function(parameters){
 #' @noRd
 get_outdimensions <- function(parameters){
   con <- parameters$duck
-  dims <- c(getOption("khfunctions.khtabs"), as.character(parameters$tabnames))
+  dims <- c(getOption("kh.dim.standard"), as.character(parameters$tabnames))
   if(is_not_empty(parameters$CUBEinformation$DIMDROPP)){
     dimdropp <- unlist(strsplit(parameters$CUBEinformation$DIMDROPP, ","))
     dims <- setdiff(dims, dimdropp)
@@ -184,7 +184,7 @@ do_format_cube_columns_old <- function(dt, parameters){
   set_alder_aar(dt = dt)
   if(is_not_empty(parameters$TNPinformation$NYEKOL_RAD_postMA)) compute_new_value_from_formula(dt = dt, formulas = parameters$TNPinformation$NYEKOL_RAD_postMA, post_moving_average = TRUE)
   data.table::set(dt, j = "MALTALL", value = dt[[parameters$MALTALL]])
-  data.table::set(dt, j = getOption("khtools.prikkeinfo"), value = 0L)
+  data.table::set(dt, j = getOption("kh.prikkeinfo"), value = 0L)
   return(dt)
 }
 
@@ -234,16 +234,4 @@ set_alder_aar <- function(dt){
   } 
 }
 
-#' @title filter_invalid_outcodes
-#' @description remove GEO codes not listed in ACCESS:GEOkoder
-#' @param dt dataset
-#' @param parameters global parameters
-#' @keywords internal
-#' @noRd
-filter_invalid_geo_alder_kjonn <- function(dt, parameters){
-  valid_geo <- parameters[["GeoKoder"]][TYP == "O" & TIL == 9999, GEO]
-  dt <- dt[GEO %in% valid_geo]
-  if("ALDER" %in% names(dt)) dt <- dt[!ALDER %in% c(getOption("khfunctions.alder_illegal"), getOption("khfunctions.alder_illegal"))]
-  if("KJONN" %in% names(dt)) dt <- dt[!KJONN %in% c(getOption("khfunctions.illegal"), getOption("khfunctions.ukjent"))]
-  return(dt)
-}
+

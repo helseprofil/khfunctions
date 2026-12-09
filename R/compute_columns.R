@@ -291,7 +291,7 @@ compute_new_value_from_row_sum <- function(dt, formulas, fileinfo, parameters){
   formulas <- unlist(strsplit(formulas, ";"))
   if(any(!grepl("^\\S+?\\s*=\\s*\\S+?\\{(.*)\\}$", formulas))){
     stop("FILFILTRE::NYEKOL_RAD har feil format: \n\n'", formulas, 
-         "'\n\nMå være 'NYTTNAVN=KOLONNESOMSKALSUMMERES{subset}', hvor subset er KOLONNE==VERDI eller KOLONNENAVN %in% c('verdi1', 'verdi2')",
+         "'\n\nM\u00e5 v\u00e6re 'NYTTNAVN=KOLONNESOMSKALSUMMERES{subset}', hvor subset er KOLONNE==VERDI eller KOLONNENAVN %in% c('verdi1', 'verdi2')",
          "\n\nFlere nye kolonner kan angis semikolonseparart: V1=KOL1{subset};V2=KOL2{subset}")
   }
   
@@ -353,6 +353,7 @@ add_filtercols_and_recodecols <- function(fparts, parameters){
 #' @keywords internal
 #' @noRd
 merge_cols_by_reference <- function(orgdata, newdata){
+  N <- NULL
   commoncols <- intersect(
     identify_nonvalues(names(orgdata)),
     identify_nonvalues(names(newdata))
@@ -364,7 +365,7 @@ merge_cols_by_reference <- function(orgdata, newdata){
   if (nrow(dup_check) > 0) {
     stop(
       sprintf(
-        "merge_cols_by_reference(): newdata har duplikate nøkler i commoncols (%s). Eksempel:\n%s",
+        "merge_cols_by_reference(): newdata har duplikate n\u00f8kler i commoncols (%s). Eksempel:\n%s",
         paste(commoncols, collapse = ", "),
         paste(utils::capture.output(print(head(dup_check))), collapse = "\n")
       ),
@@ -372,7 +373,7 @@ merge_cols_by_reference <- function(orgdata, newdata){
     )
   }
   
-  newcols_vals <- newdata[orgdata, on = commoncols, ..newcols_names]
+  newcols_vals <- newdata[orgdata, on = commoncols, .SD, .SDcols = newcols_names]
   data.table::set(orgdata, j = newcols_names, value = newcols_vals)
 }
 

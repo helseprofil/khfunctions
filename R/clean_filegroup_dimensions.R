@@ -11,6 +11,7 @@ clean_filegroup_dimensions_duckdb <- function(parameters, cleanlog){
 }
 
 check_if_dimension_ok_duckdb <- function(con, cleanlog, col, illegal){
+  i.ok <- ok <-  NULL
   dim_ok <- DBI::dbGetQuery(con, 
   sprintf("SELECT KOBLID, MIN(CASE WHEN %s IN ('%s') THEN 0 ELSE 1 END) AS ok
       FROM FILGRUPPE GROUP BY KOBLID",
@@ -22,7 +23,7 @@ check_if_dimension_ok_duckdb <- function(con, cleanlog, col, illegal){
   rawfiles_not_ok <- dim_ok[ok == 0, unique(KOBLID)]
   n_not_ok <- length(rawfiles_not_ok)
   
-  if(n_not_ok > 0) khtools::msg("-- Fant ugyldige verdier for", col, "i", n_not_ok, "råfiler",
+  if(n_not_ok > 0) khtools::msg("-- Fant ugyldige verdier for", col, "i", n_not_ok, "r\u00e5filer",
                                          "\n - KOBLID:", paste0(rawfiles_not_ok, collapse = ", "))
   if(n_not_ok == 0) khtools::msg("-- Alle", col, "ok")
   
@@ -57,8 +58,10 @@ do_clean_GEO_duckdb <- function(con, parameters, cleanlog){
   invisible(NULL)
 }
 
-#' Legge til GEOniv og FYLKE
+
+#' @noRd
 add_geoniv_fylke <- function(con, parameters){
+  SONER <- NULL
   invisible(DBI::dbExecute(con, "ALTER TABLE FILGRUPPE ADD COLUMN IF NOT EXISTS GEOniv VARCHAR"))
   invisible(DBI::dbExecute(con, "ALTER TABLE FILGRUPPE ADD COLUMN IF NOT EXISTS FYLKE VARCHAR"))
   
@@ -96,6 +99,7 @@ add_geoniv_fylke <- function(con, parameters){
 #' @description Bygger mappingtabell for GEO
 #' @noRd
 build_geo_map <- function(con, parameters){
+  GEO_ORG <- NULL
   geo_map <- DBI::dbGetQuery(con, "SELECT DISTINCT CAST(GEO AS VARCHAR) AS GEO FROM FILGRUPPE")
   data.table::setDT(geo_map)
   geo_map[, GEO_ORG := GEO]
@@ -104,7 +108,7 @@ build_geo_map <- function(con, parameters){
   geo_map[GEO != "0" & nchar(GEO) %in% c(1,3,5,7,9), GEO := paste0("0", GEO)]
   set_unknown_geo_99_map(dt = geo_map, parameters = parameters)
   khtools::duckdb_drop_tables(con = con, tables = "geo_map")
-  khtools::duckdb_write_table(con, "geo_map", data = geo_map[, .(GEO_ORG, GEO_CLEAN = GEO)])
+  khtools::duckdb_write_table(con, "geo_map", data = geo_map[, list(GEO_ORG, GEO_CLEAN = GEO)])
   invisible(NULL)
 }
 
@@ -124,6 +128,7 @@ format_raw_geo <- function(dt){
 #' @description special fix for geo provided as name. Should go into KODEBOK as "UNIVERSAL"
 #' @noRd
 recode_geo_from_name <- function(dt, parameters){
+  i.NYGEO <- NAVN <- NULL
   names <- grep("^\\d+$", unique(dt$GEO), invert = T, value = T)
   if(length(names) == 0) return(invisible(NULL))
   geonames <- parameters$GeoNavn[NAVN %in% names]
@@ -131,6 +136,8 @@ recode_geo_from_name <- function(dt, parameters){
 }
 
 set_unknown_geo_99_map <- function(dt, parameters){
+  i.RECODE <- RECODE <- NULL
+  
   unknown <- dt[!GEO %in% parameters$GeoKoder$GEO, unique(GEO)] 
   unknown <- setdiff(unknown, c("99", "9999", "999999", "9999999999"))
   if(length(unknown) == 0) return(invisible(NULL))
@@ -155,7 +162,7 @@ set_unknown_geo_99_map <- function(dt, parameters){
   
   illegals <- recode[RECODE == getOption("khfunctions.geo_illegal")]
   if(nrow(illegals) > 0){
-    khtools::msg("\n!!OBS!!, Følgende GEO-koder kan ikke kodes til gyldige verdier", paste(illegals$GEO, collapse = ", "), sep = "")
+    khtools::msg("\n!!OBS!!, F\u00f8lgende GEO-koder kan ikke kodes til gyldige verdier", paste(illegals$GEO, collapse = ", "), sep = "")
   }
   dt[recode, on = "GEO", GEO := i.RECODE]
 }
@@ -165,6 +172,7 @@ set_unknown_geo_99_map <- function(dt, parameters){
 #' Hvis minste verdi er 0 er det minst en GEO som er ikke ok, ellers skal verdien være 1.
 #' @noRd
 update_geo_cleanlog <- function(con, cleanlog){
+  i.ok <- ok <- GEO_ok <- NULL
   geo_ok <- invisible(DBI::dbGetQuery(con, "SELECT KOBLID, MIN(GEO_ok) AS ok FROM FILGRUPPE GROUP BY KOBLID"))
   data.table::setDT(geo_ok)
   cleanlog[geo_ok, on = "KOBLID", GEO_ok := i.ok]
@@ -205,6 +213,7 @@ do_clean_AAR_duckdb <- function(con, cleanlog){
 #' @description Bygger mappingtabell for AAR
 #' @noRd
 build_aar_map <- function(con){
+  AAR_ORG <- NULL
   aar_map <- DBI::dbGetQuery(con, "SELECT DISTINCT CAST(AAR AS VARCHAR) AS AAR FROM FILGRUPPE")
   data.table::setDT(aar_map)
   
@@ -217,7 +226,7 @@ build_aar_map <- function(con){
   
   aar_map[, AAR_ORG := AAR]
   aar_map[, AAR := trimws(AAR)]
-  aar_map[grepl("^Høsten ", AAR), AAR := sub("^Høsten ", "", AAR)]
+  aar_map[grepl("^H\u00f8sten ", AAR), AAR := sub("^H\u00f8sten ", "", AAR)]
   aar_map[grepl("^(\\d+) *[_-] *(\\d+)$", AAR), AAR := sub("^(\\d+) *[_-] *(\\d+)$","\\1_\\2",AAR)]
   aar_map[grepl("^ *(\\d+) *$", AAR), AAR := sub("^ *(\\d+) *$","\\1_\\1",AAR)]
   aar_map[!grepl("^\\d{4}_\\d{4}$", AAR), AAR := aar_illegal]
@@ -229,7 +238,7 @@ build_aar_map <- function(con){
   aar_map[AAR == aar_illegal, c("AARl", "AARh") := aar_illegal_split]
   
   khtools::duckdb_drop_tables(con = con, tables = "aar_map")
-  khtools::duckdb_write_table(con, "aar_map", data = aar_map[, .(AAR_ORG, AAR_CLEAN = AAR, AARl, AARh)])
+  khtools::duckdb_write_table(con, "aar_map", data = aar_map[, list(AAR_ORG, AAR_CLEAN = AAR, AARl, AARh)])
   invisible(NULL)
 }
 
@@ -267,6 +276,7 @@ do_clean_ALDER_duckdb <- function(con, parameters, cleanlog){
 #' @description Bygger mappingtabell for ALDER
 #' @noRd
 build_alder_map <- function(con, parameters){
+  ALDER_ORG <- NULL
   
   alder_map <- DBI::dbGetQuery(con, "SELECT DISTINCT CAST(ALDER AS VARCHAR) AS ALDER FROM FILGRUPPE")
   data.table::setDT(alder_map)
@@ -284,23 +294,31 @@ build_alder_map <- function(con, parameters){
   
   alder_map[, ALDER_ORG := ALDER]
   alder_map[, ALDER := trimws(ALDER)]
-  alder_map[grepl("_år$", ALDER), ALDER := sub("_år$", " år", ALDER)]
+  alder_map[grepl("_\u00e5r$", ALDER), ALDER := sub("_\u00e5r$", " \u00e5r", ALDER)]
   
-  pattern <- "^(\\d+)\\s*[-_]\\s*(\\d+).*" # XX-_YY
+  # XX-_YY
+  pattern <- "^(\\d+)\\s*[-_]\\s*(\\d+).*" 
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, "\\1_\\2", ALDER, ignore.case = TRUE)]
-  pattern <- "^(\\d+)\\s*(?:år)?$" # XX (år)
+  # XX (år)
+  pattern <- "^(\\d+)\\s*(?:\u00e5r)?$" 
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, "\\1_\\1", ALDER, ignore.case = TRUE)]
-  pattern <- "^(\\d+)\\s*(?:\\+\\s*(?:år)?|år\\s*\\+|\\+)$" # XX(+|år+|+år)
+  # XX(+|år+|+år)
+  pattern <- "^(\\d+)\\s*(?:\\+\\s*(?:\u00e5r)?|\u00e5r\\s*\\+|\\+)$" 
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, paste0("\\1_", amax), ALDER, ignore.case = TRUE)]
-  pattern <- "^(\\d+)\\s*(?:-\\s*(?:år)?|år\\s*-|-)$" # XX(-|år-|-år)
+  # XX(-|år-|-år)
+  pattern <- "^(\\d+)\\s*(?:-\\s*(?:\u00e5r)?|\u00e5r\\s*-|-)$" 
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, paste0(amin, "_\\1"), ALDER, ignore.case = TRUE)]
-  pattern <- "^-\\s*(\\d+)(?:\\s*år)$" # -XX(år)
+  # -XX(år)
+  pattern <- "^-\\s*(\\d+)(?:\\s*\u00e5r)$" 
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, paste0(amin, "_\\1"), ALDER, ignore.case = TRUE)]
-  pattern <- "^(\\d+)\\s*(?:år)?\\s*(og|eller)\\s*eldre" # XX (år)(og|eller) eldre
+  # XX (år)(og|eller) eldre
+  pattern <- "^(\\d+)\\s*(?:\u00e5r)?\\s*(og|eller)\\s*eldre" 
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, paste0("\\1_", amax), ALDER, ignore.case = TRUE)]
-  pattern <- "^over\\s*(\\d+)\\s*(?:år)?" # over xx (år)
+  # over xx (år)
+  pattern <- "^over\\s*(\\d+)\\s*(?:\u00e5r)?" 
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, paste0("\\1_", amax), ALDER, ignore.case = TRUE)]
-  pattern <- "^(\\d+)\\s*(?:år)?\\s*(og|eller)\\s*(yngre|under)"# xx (år)(og|eller)yngre
+  # xx (år)(og|eller)yngre
+  pattern <- "^(\\d+)\\s*(?:\u00e5r)?\\s*(og|eller)\\s*(yngre|under)"
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, paste0(amin, "_\\1"), ALDER, ignore.case = TRUE)]
   pattern <- "^Alle\\s*(aldre.*|)|(Totalt|I alt)"
   alder_map[grepl(pattern, ALDER), ALDER := sub(pattern, paste0(amin, "_", amax), ALDER, ignore.case = TRUE)]
@@ -316,7 +334,7 @@ build_alder_map <- function(con, parameters){
   alder_map[ALDER == alder_illegal, c("ALDERl", "ALDERh") := alder_illegal_split]
   
   khtools::duckdb_drop_tables(con = con, tables = "alder_map")
-  khtools::duckdb_write_table(con, "alder_map", data = alder_map[,.(ALDER_ORG, ALDER_CLEAN = ALDER, ALDERl, ALDERh)])
+  khtools::duckdb_write_table(con, "alder_map", data = alder_map[, list(ALDER_ORG, ALDER_CLEAN = ALDER, ALDERl, ALDERh)])
   invisible(NULL)
 }
 
@@ -358,6 +376,8 @@ do_clean_dimension_duckdb <- function(con, col, cleanlog, illegal){
 }
 
 build_dimension_map <- function(con, col, map_table_name){
+  ORG <- CLEAN <- NULL
+  
   map <- DBI::dbGetQuery(con, sprintf("SELECT DISTINCT CAST(%s AS VARCHAR) AS %s FROM FILGRUPPE", col, col))
   data.table::setDT(map)
   data.table::set(map, j = "ORG", value = map[[col]])
@@ -373,14 +393,14 @@ build_dimension_map <- function(con, col, map_table_name){
 
   data.table::setnames(map, col, "CLEAN")
   khtools::duckdb_drop_tables(con = con, tables = map_table_name)
-  khtools::duckdb_write_table(con, tablename = map_table_name, data = map[, .(ORG, CLEAN)])
+  khtools::duckdb_write_table(con, tablename = map_table_name, data = map[, list(ORG, CLEAN)])
   invisible(NULL)
 }
 
 clean_kjonn_map <- function(map){
   map[grepl("^(M|Menn|Mann|gutt(er|)|g)$", KJONN, ignore.case = TRUE), KJONN := "1"]
   map[grepl("^(K|F|Kvinner|Kvinne|jente(r|)|j)$", KJONN, ignore.case = TRUE), KJONN := "2"]
-  map[grepl("^(Tot(alt|)|Begge([\\s\\._]*kjønn|)|Alle|A|M\\+K)$", KJONN, ignore.case = TRUE), KJONN := "0"]
+  map[grepl("^(Tot(alt|)|Begge([\\s\\._]*kj\u00f8nn|)|Alle|A|M\\+K)$", KJONN, ignore.case = TRUE), KJONN := "0"]
   map[grepl("^(Uspesifisert|Uoppgitt|Ikke\\s*(spesifisert|oppgitt)|Ukjent|)$", KJONN, ignore.case = TRUE), KJONN := getOption("khfunctions.ukjent")]
   map[is.na(KJONN), KJONN := getOption("khfunctions.ukjent")]
   map[!KJONN %in% c("0","1","2", getOption("khfunctions.ukjent")), KJONN := getOption("khfunctions.illegal")]

@@ -69,7 +69,7 @@ clean_value_column_duckdb <- function(con, parameters, cleanlog, val){
 #' @noRd
 scale_value_duckdb <- function(con, parameters, val){
   scalecol <- paste0("SKALA_", val)
-  scales <- parameters$read_parameters[, .(KOBLID, scale = get(scalecol))]
+  scales <- parameters$read_parameters[, list(KOBLID, scale = get(scalecol))]
   if(!any(!is.na(scales$scale) & scales$scale != 1)) return(invisible(NULL))
   
   khtools::msg("-- Skalerer ", val, " med ", scalecol, sep = "")
@@ -90,6 +90,7 @@ scale_value_duckdb <- function(con, parameters, val){
 #' @description Sjekker om noen har fått flagg 8 (ikke mulig å representere numerisk). Skriver til cleanlog.
 #' @noRd
 check_value_ok_duckdb <- function(con, cleanlog, val){
+  i.ok <- ok <- NULL
   valF <- paste0(val, ".f")
   val_ok <- DBI::dbGetQuery(con, sprintf(
   "SELECT KOBLID, MIN(CASE WHEN \"%s\" = 8 THEN 0 ELSE 1 END) 
@@ -102,7 +103,7 @@ check_value_ok_duckdb <- function(con, cleanlog, val){
   rawfiles_not_ok <- val_ok[ok == 0, unique(KOBLID)]
   n_not_ok <- length(rawfiles_not_ok)
   if(n_not_ok > 0){
-    khtools::msg("-- Fant ugyldige verdier for", val, "i", n_not_ok, "råfiler",
+    khtools::msg("-- Fant ugyldige verdier for", val, "i", n_not_ok, "r\u00e5filer",
       "\n - KOBLID:", paste(rawfiles_not_ok, collapse = ", "))
   } else {
     khtools::msg("-- Alle", val, "ok")
