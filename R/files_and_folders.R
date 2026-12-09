@@ -7,7 +7,7 @@
 #   if(!dir.exists(arkiv)) dir.create(arkiv)
 #   orgprodfiles <- list.files(prod, pattern = ".csv")
 # 
-#   con <- khtools::connect_khelsa()
+#   con <- khtools::connect_access(getOption("kh.paths")$database$khelsa)
 #   kubestatus_ok <- read_kubestatus(con, year = year)[, filenames := paste0(KUBE_NAVN, "_", DATOTAG_KUBE, ".csv")]
 #   alltargetfiles <- kubestatus_ok[, filenames]
 #   notwanted <- setdiff(orgprodfiles, alltargetfiles)

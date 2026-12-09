@@ -248,25 +248,37 @@ control_meis_rate <- function(dt, parameters){
   if(parameters$CUBEinformation$REFVERDI_VP != "P") return(invisible(NULL))
   khtools::msg("\n* Sjekker forholdet mellom MEIS og RATE")
   cols <- c(parameters$outdimensions, "MEIS", "RATE", "SPVFLAGG")
+  cols <- sub("AAR", "AARh", cols)
   d <- dt[!is.na(MEIS), .SD, .SDcols = cols]
   
-  for(dim in setdiff(parameters$outdimensions, c("GEO", "AAR"))){
+  for(dim in setdiff(parameters$outdimensions, c("GEO", "AARh"))){
     tot <- qualcontrol:::find_total(cube = d, dim = dim)
     if(!is.na(tot)) d <- d[d[[dim]] == tot]
     if(!is.na(tot) | length(unique(d[[dim]])) == 1) d[, names(.SD) := NULL, .SDcols = dim]
   }
 
   d[, let(diff = round(MEIS - RATE, 2), `ratio, %` = round(100*MEIS/RATE, 2))]
-  khtools::msg("- Diff og ratio (%) p\u00e5 landsniv\u00e5 per \u00e5r:\n\n")
+  d[, let(MEIS = round(MEIS, 2), RATE = round(RATE, 2))]
+  khtools::msg("- Diff og ratio (%) p\u00e5 landsniv\u00e5 per \u00e5r:\n")
   d_country <- d[GEO == 0]
-  print(d_country, nrows = nrow(d_country))
+  print(d_country[order(-AARh)], nrows = nrow(d_country))
   
-  khtools::msg("\n- 5 st\u00f8rste (begge veier) diff og ratio (%) (ekskludert landstall):\n\n")
+  khtools::msg("\n- St\u00f8rste (begge veier) diff og ratio (%) - ekskludert landstall):")
+  khtools::msg("\n-- Hele kuben\n")
+  
   d <- d[GEO != 0 & !is.nan(`ratio, %`)][order(`ratio, %`, decreasing = T)]
   if(nrow(d) <= 10){
     print(d)
   } else {
     print(d[c(1:5, seq(.N-4, .N))])
+  }
+  
+  khtools::msg("\n-- Bare uprikkede tall som skal publiseres\n")
+  d <- d[SPVFLAGG == 0][order(`ratio, %`, decreasing = T)]
+  if(nrow(d) <= 10){
+    print(d)
+  } else {
+    print(d[c(1:10, seq(.N-9, .N))])
   }
 }
 

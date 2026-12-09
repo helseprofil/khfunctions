@@ -10,6 +10,7 @@
 - Lagt til lokal cachet snuttliste, for tilfeller det githubkall ved oppstart feiler
 - Rettet ikke-kritisk feil i `do_collect_naboprikk` hvor `naboprikket` alltid ble opprettet på nytt selv om den fantes. 
 - Rettet feil i `filter_invalid_geo_alder_kjonn` som ikke sjekket etter ukjent alder, bare invalid alder.
+- Sjekk av MEIS og RATE printer nå også ut forskjeller på uprikkede tall, og nyeste landstall kommer øverst.
 
 ## Andre endringer
 
@@ -17,7 +18,7 @@
 - Satt opp releasetest-batteri som skal kjøres og godkjennes for hver nye release
 - Releasetest gjennomført og godkjent for alle oppsatte filgrupper og kuber med khtools 1.1.0
 
-# khfunctions 2.0.10
+# khfunctions 2.0.10 (2026-11-26)
 
 - Bedre feilmeldinger
     - rename_tab_columns gir beskjed dersom en TAB-kolonne ikke er angitt i ACCESS::FILGRUPPER
