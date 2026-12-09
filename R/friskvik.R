@@ -203,7 +203,7 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
                         paste0("\n- INDIKATOR: ",names, ", ID: ", ids), overwritewarning)
   
   cube_name <- sprintf("%s_%s.parquet", valid_cube$KUBE_NAVN, valid_cube$DATOTAG_KUBE)
-  kubepath <- file.path(getOption("kh.paths")$kube$statbank$dat, "R", cube_name)
+  kubepath <- file.path(getOption("kh.paths")$kube$statbank$dat$full, cube_name)
   
   if(!file.exists(kubepath)) stop("Finner ikke godkjent kube ", kubepath, "\nSjekk om datotag i kubestatus er korrekt")
   con <- parameters$duck
