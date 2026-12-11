@@ -211,12 +211,13 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
                                    select_sql = sprintf("SELECT * FROM read_parquet(%s)", 
                                                         khtools::sql_quote_S(con, kubepath)))
   
+  # Alltid initialiser outvalues for korrekt skjuling av tall
+  parameters[["outvalues"]] <- get_outvalues_allvis(parameters = parameters)
+  
   # Kompatibilitetsfiks for kuber som ikke har SPVFLAGG-kolonnen
   if(!"SPVFLAGG" %in% khtools::duckdb_get_columns(con, "KUBE")){
-    parameters[["outvalues"]] <- get_outvalues_allvis(parameters = parameters)
     set_spvflagg(parameters = parameters)
   }
-  
   
   generate_allvis_base(parameters = parameters)
   
