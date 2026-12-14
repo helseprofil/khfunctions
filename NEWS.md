@@ -1,3 +1,5 @@
+# khfunctions (development version)
+
 # khfunctions 2.1.1 (2026-12-11)
 
 - Kritisk bugfix i `generate_specific_friskvic_indicators`, som kunne lage ufullstendig
