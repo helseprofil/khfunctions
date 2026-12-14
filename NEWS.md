@@ -1,3 +1,7 @@
+# khfunctions 2.1.2 (2026-12-14)
+
+- Bugfix i `set_teller_nevner_names` som ikke håndterte TELLERKOL/NEVNERKOL = "-"
+
 # khfunctions 2.1.1 (2026-12-11)
 
 - Kritisk bugfix i `generate_specific_friskvic_indicators`, som kunne lage ufullstendig
