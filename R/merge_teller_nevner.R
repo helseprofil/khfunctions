@@ -87,7 +87,7 @@ merge_teller_nevner <- function(parameters, standardfiles = FALSE, design = NULL
   }
   
   do_filter_dimensions_duckdb(con = con, tablename = tntype, filters = KUBEdesign$MAIN, parameters = parameters)
-  set_teller_nevner_names_duckdb(con = con, tablename = tntype, TNPparameters = parameters$TNPinformation)
+  set_teller_nevner_names(con = con, tablename = tntype, TNPparameters = parameters$TNPinformation)
   do_balance_missing_teller_nevner(con = con, tablename = tntype)
   khtools::duckdb_clean(con = parameters$duck)
   if(!standardfiles) parameters[["CUBEdesign"]] <- KUBEdesign$MAIN
@@ -320,11 +320,31 @@ report_removed_codes <- function(orgtable, recttable, parameters){
   }
 }
 
-set_teller_nevner_names_duckdb <- function(con, tablename, TNPparameters) {
+set_teller_nevner_names <- function(con, tablename, TNPparameters) {
   khtools::msg("- Setter teller- og nevnernavn")
   cols <- khtools::duckdb_get_columns(con, tablename)
-  newnames <- gsub(sprintf("^%s(\\.f|\\.a|)$", TNPparameters$TELLERKOL), "TELLER\\1", cols)
-  newnames <- gsub(sprintf("^%s(\\.f|\\.a|)$", TNPparameters$NEVNERKOL), "NEVNER\\1", newnames)
+  
+  newnames <- cols
+  tn <- unlist(TNPparameters[c("TELLERKOL", "NEVNERKOL")], use.names = FALSE)
+  tn <- tn[!is.na(tn) & !tn %in% c("", "-")]
+  if(length(tn) == 2L && identical(tn[1L], tn[2L])) {
+    stop("TELLERKOL og NEVNERKOL kan ikke referere til samme kolonne.", call. = FALSE)
+  }
+  
+  for (type in c("TELLER", "NEVNER")) {
+    col <- TNPparameters[[paste0(type, "KOL")]]
+    # Manglende teller/nevner er tillatt
+    if (is.null(col) || length(col) == 0L || is.na(col) || col %in% c("", "-")) next
+    
+    # Sjekk at kolonnen finnes
+    if(!col %in% cols) {
+      stop(sprintf("%sKOL = '%s' finnes ikke i tabellen '%s'.", type, col, tablename), call. = FALSE)
+    }
+    
+    matches <- c(col, paste0(col, c(".f", ".a")))
+    idx <- which(cols %in% matches)
+    newnames[idx] <- paste0(type, substring(cols[idx], nchar(col) + 1L))
+  }
   
   dup_names <- unique(newnames[duplicated(newnames)])
   if(length(dup_names)){
@@ -336,9 +356,10 @@ set_teller_nevner_names_duckdb <- function(con, tablename, TNPparameters) {
   }
   
   idx <- which(cols != newnames)
+  if(!length(idx)) return(invisible(NULL))
+  
   renamecols <- khtools::sql_quote_I(con, cols[idx])
   renamenewnames <- khtools::sql_quote_I(con, newnames[idx])
-  
   sql <- sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s",
                  tablename, renamecols, renamenewnames)
   sql <- paste(sql, collapse = ";\n")
