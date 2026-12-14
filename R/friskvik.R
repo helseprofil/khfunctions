@@ -203,7 +203,7 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
                         paste0("\n- INDIKATOR: ",names, ", ID: ", ids), overwritewarning)
   
   cube_name <- sprintf("%s_%s.parquet", valid_cube$KUBE_NAVN, valid_cube$DATOTAG_KUBE)
-  kubepath <- file.path(getOption("kh.paths")$kube$statbank$dat, "R", cube_name)
+  kubepath <- file.path(getOption("kh.paths")$kube$statbank$dat$full, cube_name)
   
   if(!file.exists(kubepath)) stop("Finner ikke godkjent kube ", kubepath, "\nSjekk om datotag i kubestatus er korrekt")
   con <- parameters$duck
@@ -211,12 +211,13 @@ generate_specific_friskvik_indicators <- function(cubename = NULL, friskvik_id =
                                    select_sql = sprintf("SELECT * FROM read_parquet(%s)", 
                                                         khtools::sql_quote_S(con, kubepath)))
   
+  # Alltid initialiser outvalues for korrekt skjuling av tall
+  parameters[["outvalues"]] <- get_outvalues_allvis(parameters = parameters)
+  
   # Kompatibilitetsfiks for kuber som ikke har SPVFLAGG-kolonnen
   if(!"SPVFLAGG" %in% khtools::duckdb_get_columns(con, "KUBE")){
-    parameters[["outvalues"]] <- get_outvalues_allvis(parameters = parameters)
     set_spvflagg(parameters = parameters)
   }
-  
   
   generate_allvis_base(parameters = parameters)
   
