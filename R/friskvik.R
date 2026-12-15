@@ -92,11 +92,12 @@ generate_and_export_friskvik_indicator <- function(id, parameters){
   if(is_not_empty(FVdscr$ALTERNATIV_MALTALL)){
     altcol <- FVdscr$ALTERNATIV_MALTALL
     select_expr <- c(
-      getOption("kh.friskviktabs"),
-      sprintf("%s AS MALTALL", altcol),
+      khtools::sql_quote_I(con, getOption("kh.friskviktabs")),
+      sprintf("%s AS MALTALL", khtools::sql_quote_I(con, altcol)),
       sprintf(
         "CAST(NULL AS DOUBLE) AS %s",
-        setdiff(getOption("kh.friskvikvals"), "MALTALL"))
+        khtools::sql_quote_I(con,
+                             setdiff(getOption("kh.friskvikvals"), "MALTALL")))
     )
   }
   
