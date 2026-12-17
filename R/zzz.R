@@ -14,7 +14,10 @@
 .onAttach <- function(libname, pkgname){
   khtools::config_check_package_update(package = "khfunctions", 
                                        package_branch = .khfunction_package_branch)
-  packageStartupMessage("khfunctions version: ", utils::packageDescription("khfunctions")[["Version"]])
+  packageStartupMessage("khfunctions version: ", utils::packageDescription("khfunctions")[["Version"]],
+                        "\n\n- Profil\u00e5r: ", getOption("khfunctions.profileyear"),
+                        "\n- Geo\u00e5r: ", getOption("khfunctions.geoyear"),
+                        "\n- Publikasjonsmappe: ", getOption("khfunctions.publication.dir"))
   check_connection_folders()
   
   options_are_default <- tryCatch(

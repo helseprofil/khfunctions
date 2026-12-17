@@ -67,8 +67,10 @@ testtabeller <- list(
     DAAR_trafikkulykker_5 = "DAAR_trafikkulykker_5_2026-12-01-14-44.parquet",
     DAAR_selvmord_5 = "DAAR_selvmord_5_2026-12-01-14-40.parquet",
     ENPERSON = "ENPERSON_2026-11-27-11-46.parquet",
-    BEFOLK_GK = "BEFOLK_GK_2026-12-08-09-14.parquet"
-    SYSVAK_1 = "SYSVAK_1_2026-09-16-15-17.parquet"
+    BEFOLK_GK = "BEFOLK_GK_2026-12-08-09-14.parquet",
+    SYSVAK_1 = "SYSVAK_1_2026-09-16-15-17.parquet",
+    DRIKKEVANN = "DRIKKEVANN_2026-12-15-15-16",
+    LUFT_2_5_PWC = "LUFT_2_5_PWC_2026-12-14-14-03"
   )
 )
 

@@ -1,3 +1,9 @@
+# khfunctions (development version)
+
+- Fikset bug i håndtering av ALTERNATIV_MALTALL i friskvikfiler
+- Oppdatert releasetest-listen med LUFT_2_5_PWC og DRIKKVANN
+- Oppstartsmelding når pakken lastes lister nå profilår, geoår og aktiv publikasjonsmappe
+
 # khfunctions 2.1.2 (2026-12-14)
 
 - Bugfix i `set_teller_nevner_names` som ikke håndterte TELLERKOL/NEVNERKOL = "-"
